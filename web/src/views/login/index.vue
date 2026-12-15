@@ -1,180 +1,115 @@
 <script setup lang="ts">
-import Motion from "./utils/motion";
 import { useRouter } from "vue-router";
-import { message } from "@/utils/message";
+import { ElMessage } from "element-plus";
 import { loginRules } from "./utils/rule";
-import { ref, reactive, toRaw } from "vue";
-import { debounce } from "@pureadmin/utils";
-import { useNav } from "@/layout/hooks/useNav";
-import { useEventListener } from "@vueuse/core";
+import { ref, reactive } from "vue";
 import type { FormInstance } from "element-plus";
 import { useLayout } from "@/layout/hooks/useLayout";
 import { useUserStoreHook } from "@/store/modules/user";
 import { initRouter, getTopMenu } from "@/router/utils";
-import { bg, avatar, illustration } from "./utils/static";
-import { useRenderIcon } from "@/components/ReIcon/src/hooks";
-import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
+import cap from "@/assets/login/studyflow/graduation-cap.svg?url";
+import separator from "@/assets/login/studyflow/separator.svg?url";
+import wordmark from "@/assets/login/studyflow/wordmark.svg?url";
 
-import dayIcon from "@/assets/svg/day.svg?component";
-import darkIcon from "@/assets/svg/dark.svg?component";
-import Lock from "~icons/ri/lock-fill";
-import User from "~icons/ri/user-3-fill";
-
-defineOptions({
-  name: "Login"
-});
+defineOptions({ name: "Login" });
 
 const router = useRouter();
 const loading = ref(false);
-const disabled = ref(false);
 const ruleFormRef = ref<FormInstance>();
+const ruleForm = reactive({ username: "", password: "" });
 
 const { initStorage } = useLayout();
 initStorage();
 
-const { dataTheme, overallStyle, dataThemeChange } = useDataThemeChange();
-dataThemeChange(overallStyle.value);
-const { title } = useNav();
-
-const ruleForm = reactive({
-  username: "admin",
-  password: "admin123"
-});
-
-const onLogin = async (formEl: FormInstance | undefined) => {
-  if (!formEl) return;
-  await formEl.validate(valid => {
-    if (valid) {
-      loading.value = true;
-      useUserStoreHook()
-        .loginByUsername({
-          username: ruleForm.username,
-          password: ruleForm.password
-        })
-        .then(res => {
-          if (res.success) {
-            // 获取后端路由
-            return initRouter().then(() => {
-              disabled.value = true;
-              router
-                .push(getTopMenu(true).path)
-                .then(() => {
-                  message("登录成功", { type: "success" });
-                })
-                .finally(() => (disabled.value = false));
-            });
-          } else {
-            message("登录失败", { type: "error" });
-          }
-        })
-        .finally(() => (loading.value = false));
+const onLogin = async () => {
+  if (!ruleFormRef.value || loading.value) return;
+  loading.value = true;
+  try {
+    const valid = await ruleFormRef.value.validate().catch(() => false);
+    if (!valid) return;
+    const res = await useUserStoreHook().loginByUsername({
+      username: ruleForm.username.trim(),
+      password: ruleForm.password
+    });
+    if (!res.success) {
+      ElMessage.error("登录失败，请检查账号和密码");
+      return;
     }
-  });
+    await initRouter();
+    await router.push(getTopMenu(true).path);
+    ElMessage.success("登录成功");
+  } catch {
+    ElMessage.error("登录失败，请稍后重试");
+  } finally {
+    loading.value = false;
+  }
 };
 
-const immediateDebounce: any = debounce(
-  formRef => onLogin(formRef),
-  1000,
-  true
-);
-
-useEventListener(document, "keydown", ({ code }) => {
-  if (
-    ["Enter", "NumpadEnter"].includes(code) &&
-    !disabled.value &&
-    !loading.value
-  )
-    immediateDebounce(ruleFormRef.value);
-});
+const onRegister = () => ElMessage.info("注册功能暂未开放");
 </script>
 
 <template>
-  <div class="select-none">
-    <img :src="bg" class="wave" />
-    <div class="flex-c absolute right-5 top-3">
-      <!-- 主题 -->
-      <el-switch
-        v-model="dataTheme"
-        inline-prompt
-        :active-icon="dayIcon"
-        :inactive-icon="darkIcon"
-        @change="dataThemeChange"
-      />
-    </div>
-    <div class="login-container">
-      <div class="img">
-        <component :is="toRaw(illustration)" />
+  <div class="studyflow-login">
+    <header class="login-header">
+      <div class="login-logo" role="img" aria-label="学序 StudyFlow">
+        <img class="logo-cap" :src="cap" alt="" />
+        <img class="logo-separator" :src="separator" alt="" />
+        <img class="logo-wordmark" :src="wordmark" alt="" />
       </div>
-      <div class="login-box">
-        <div class="login-form">
-          <avatar class="avatar" />
-          <Motion>
-            <h2 class="outline-hidden">{{ title }}</h2>
-          </Motion>
+      <div class="register-entry">
+        <span>还没有账号？</span>
+        <el-button class="register-button" type="primary" @click="onRegister">
+          注册
+        </el-button>
+      </div>
+    </header>
 
-          <el-form
-            ref="ruleFormRef"
-            :model="ruleForm"
-            :rules="loginRules"
-            size="large"
+    <main class="login-main">
+      <section class="login-card" aria-labelledby="login-title">
+        <h1 id="login-title">登录</h1>
+        <p class="login-subtitle">{{ " 学习进度管理系统" }}</p>
+        <el-form
+          ref="ruleFormRef"
+          :model="ruleForm"
+          :rules="loginRules"
+          class="login-form"
+          hide-required-asterisk
+          @submit.prevent="onLogin"
+        >
+          <el-form-item prop="username">
+            <el-input
+              v-model="ruleForm.username"
+              aria-label="用户名 / 邮箱"
+              placeholder="用户名 / 邮箱"
+              autocomplete="username"
+              name="username"
+            />
+          </el-form-item>
+          <el-form-item prop="password">
+            <el-input
+              v-model="ruleForm.password"
+              aria-label="密码"
+              type="password"
+              placeholder="密码"
+              autocomplete="current-password"
+              name="password"
+            />
+          </el-form-item>
+          <el-button
+            class="login-submit"
+            type="primary"
+            native-type="submit"
+            :loading="loading"
+            :disabled="loading"
           >
-            <Motion :delay="100">
-              <el-form-item
-                :rules="[
-                  {
-                    required: true,
-                    message: '请输入账号',
-                    trigger: 'blur'
-                  }
-                ]"
-                prop="username"
-              >
-                <el-input
-                  v-model="ruleForm.username"
-                  clearable
-                  placeholder="账号"
-                  :prefix-icon="useRenderIcon(User)"
-                />
-              </el-form-item>
-            </Motion>
-
-            <Motion :delay="150">
-              <el-form-item prop="password">
-                <el-input
-                  v-model="ruleForm.password"
-                  clearable
-                  show-password
-                  placeholder="密码"
-                  :prefix-icon="useRenderIcon(Lock)"
-                />
-              </el-form-item>
-            </Motion>
-
-            <Motion :delay="250">
-              <el-button
-                class="w-full mt-4!"
-                size="default"
-                type="primary"
-                :loading="loading"
-                :disabled="disabled"
-                @click="onLogin(ruleFormRef)"
-              >
-                登录
-              </el-button>
-            </Motion>
-          </el-form>
-        </div>
-      </div>
-    </div>
+            登录
+          </el-button>
+        </el-form>
+      </section>
+    </main>
   </div>
 </template>
 
-<style scoped>
-@import url("@/style/login.css");
-</style>
-
 <style lang="scss" scoped>
-:deep(.el-input-group__append, .el-input-group__prepend) {
-  padding: 0;
-}
+@import url("@/style/login.scss");
 </style>

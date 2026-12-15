@@ -1,5 +1,5 @@
 {
-  "name": "pure-admin-thin",
+  "name": "studyflow-web",
   "version": "6.2.0",
   "private": true,
   "type": "module",
@@ -22,24 +22,22 @@
     "preinstall": "npx only-allow pnpm"
   },
   "keywords": [
-    "pure-admin-thin",
-    "vue-pure-admin",
+    "studyflow",
     "element-plus",
     "tailwindcss",
-    "pure-admin",
     "typescript",
     "pinia",
     "vue3",
     "vite",
     "esm"
   ],
-  "homepage": "https://github.com/pure-admin/pure-admin-thin",
+  "homepage": "https://github.com/moonkoi-lab/studyflow",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pure-admin/pure-admin-thin.git"
+    "url": "git+https://github.com/moonkoi-lab/studyflow.git"
   },
   "bugs": {
-    "url": "https://github.com/pure-admin/vue-pure-admin/issues"
+    "url": "https://github.com/moonkoi-lab/studyflow/issues"
   },
   "license": "MIT",
   "author": {

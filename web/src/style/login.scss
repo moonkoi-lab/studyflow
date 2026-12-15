@@ -1,0 +1,231 @@
+@font-face {
+  font-family: "StudyFlow Login";
+  font-style: normal;
+  font-weight: 400;
+  src: url("@/assets/login/studyflow/noto-sans-sc-400.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "StudyFlow Login";
+  font-style: normal;
+  font-weight: 700;
+  src: url("@/assets/login/studyflow/noto-sans-sc-700.ttf") format("truetype");
+  font-display: swap;
+}
+
+.studyflow-login {
+  --el-color-primary: #2372f7;
+  --el-text-color-placeholder: #a8abb2;
+  --el-text-color-regular: #202329;
+
+  min-height: 100vh;
+  font-family: "StudyFlow Login", "Noto Sans SC", sans-serif;
+  color: #202329;
+  color-scheme: light;
+  background: #f7f7f8;
+}
+
+.login-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: 100px;
+  padding: 30px 45px 0 30px;
+}
+
+.login-logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  width: 112.0963px;
+  height: 37px;
+  padding: 2.3982px 0 0 3.2204px;
+
+  img {
+    flex-shrink: 0;
+    max-width: none;
+  }
+
+  .logo-separator {
+    margin: 3.9055px 2.8778px 0 3.2204px;
+  }
+
+  .logo-wordmark {
+    margin-top: 0.2999px;
+  }
+}
+
+.register-entry {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 16px;
+  color: #909399;
+
+  > span {
+    transform: translateY(-1px);
+  }
+}
+
+.register-button.el-button {
+  width: 80px;
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: #fff;
+  background: var(--el-color-primary);
+  border: 0;
+  border-radius: 9px;
+}
+
+.login-main {
+  display: flex;
+  justify-content: center;
+  padding: max(32px, calc(50vh - 287px)) 20px 80px;
+}
+
+.login-card {
+  position: relative;
+  z-index: 0;
+  flex-shrink: 0;
+  width: min(376px, calc(100vw - 40px));
+  min-height: 328px;
+  padding: 42px 44px 36px;
+
+  &::before {
+    position: absolute;
+    top: 4px;
+    left: -4px;
+    z-index: -1;
+    width: calc(100% + 8px);
+    height: calc(100% + 4px);
+    content: "";
+    background: rgb(29 41 66 / 1.5%);
+    border-radius: 18px;
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: "";
+    background: #fff;
+    border-radius: 16px;
+  }
+
+  h1 {
+    height: 31px;
+    margin: 0 0 9px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 31px;
+  }
+}
+
+.login-subtitle {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 17px;
+  color: #a8abb2;
+  white-space: pre;
+}
+
+.login-form {
+  :deep(.el-form-item) {
+    margin-bottom: 26px;
+  }
+
+  :deep(.el-form-item:last-of-type) {
+    margin-bottom: 27px;
+  }
+
+  :deep(.el-input) {
+    height: 40px;
+    font-size: 14px;
+  }
+
+  :deep(.el-input__wrapper) {
+    padding: 0 12px;
+    background: #fff;
+    border-radius: 9px;
+    box-shadow:
+      0 0 0 0.5px #e4e7ed,
+      inset 0 0 0 0.5px #e4e7ed;
+  }
+
+  :deep(.el-input__inner) {
+    height: 40px;
+    font-family: inherit;
+    line-height: 40px;
+    color: #202329;
+  }
+
+  :deep(.el-input__wrapper.is-focus) {
+    outline: 1px solid #2372f7;
+  }
+
+  :deep(.is-error .el-input__wrapper) {
+    outline: 1px solid var(--el-color-danger);
+  }
+
+  :deep(.el-form-item__error) {
+    z-index: 1;
+    padding-top: 1px;
+    font-size: 11px;
+    line-height: 12px;
+  }
+}
+
+.login-submit.el-button {
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: #fff;
+  background: var(--el-color-primary);
+  border: 0;
+  border-radius: 9px;
+}
+
+.register-button,
+.login-submit {
+  &:disabled {
+    opacity: 0.65;
+  }
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2372f7;
+    outline-offset: 3px;
+  }
+}
+
+@media (width <= 440px) {
+  .login-card {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+
+  .login-header {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .register-entry {
+    gap: 8px;
+  }
+
+  .login-main {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}

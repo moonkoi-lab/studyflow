@@ -5,5 +5,5 @@ defineOptions({
 </script>
 
 <template>
-  <h1>Pure-Admin-Thin（非国际化版本）</h1>
+  <h1>学序 StudyFlow · 学习任务进度管理系统</h1>
 </template>

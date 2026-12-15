@@ -1,28 +1,14 @@
-import { reactive } from "vue";
 import type { FormRules } from "element-plus";
 
-/** 密码正则（密码格式应为8-18位数字、字母、符号的任意两种组合） */
-export const REGEXP_PWD =
-  /^(?![0-9]+$)(?![a-z]+$)(?![A-Z]+$)(?!([^(0-9a-zA-Z)]|[()])+$)(?!^.*[\u4E00-\u9FA5].*$)([^(0-9a-zA-Z)]|[()]|[a-z]|[A-Z]|[0-9]){8,18}$/;
-
-/** 登录校验 */
-const loginRules = reactive<FormRules>({
-  password: [
+/** 登录只检查必填项；密码强度属于注册流程，认证交由原登录接口处理。 */
+export const loginRules: FormRules = {
+  username: [
     {
-      validator: (rule, value, callback) => {
-        if (value === "") {
-          callback(new Error("请输入密码"));
-        } else if (!REGEXP_PWD.test(value)) {
-          callback(
-            new Error("密码格式应为8-18位数字、字母、符号的任意两种组合")
-          );
-        } else {
-          callback();
-        }
-      },
+      required: true,
+      whitespace: true,
+      message: "请输入用户名或邮箱",
       trigger: "blur"
     }
-  ]
-});
-
-export { loginRules };
+  ],
+  password: [{ required: true, message: "请输入密码", trigger: "blur" }]
+};
