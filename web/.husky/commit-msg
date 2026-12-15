@@ -1,0 +1,3 @@
+message_file="$(pwd)/$1"
+cd web
+./node_modules/.bin/commitlint --edit "$message_file"
