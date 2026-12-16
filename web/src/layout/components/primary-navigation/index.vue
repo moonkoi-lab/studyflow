@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import Grid3x3 from "~icons/lucide/grid-3x3";
 import type { NavigationUser, PrimaryNavigationItem } from "./navigation";
 import refreshIcon from "@/assets/navigation/refresh.svg?url";
 
@@ -103,11 +104,10 @@ function handleAccount(command: string) {
             @keydown.enter.prevent="emit('navigate', item.path)"
             @keydown.space.prevent="emit('navigate', item.path)"
           >
-            <!-- 管理图标仅有选中资源；用原始 SVG 作为遮罩映射默认色，不改动路径。 -->
-            <span
-              v-if="item.id === 'admin' && activePath !== item.path"
+            <Grid3x3
+              v-if="item.id === 'admin'"
               class="studyflow-navigation__admin-icon"
-              :style="{ maskImage: `url(${item.icon})` }"
+              :class="{ 'is-active': activePath === item.path }"
               aria-hidden="true"
             />
             <img
@@ -270,11 +270,19 @@ function handleAccount(command: string) {
   }
 
   &__admin-icon {
-    width: 21px;
-    height: 21px;
-    background: var(--navigation-icon);
-    mask-repeat: no-repeat;
-    mask-position: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    color: var(--navigation-icon);
+    stroke-width: 1.75;
+
+    &.is-active {
+      color: var(--navigation-brand);
+    }
+
+    :deep(*) {
+      stroke-width: inherit;
+    }
   }
 }
 </style>

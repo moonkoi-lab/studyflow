@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import ChevronRight from "~icons/lucide/chevron-right";
 import MenuItems from "./MenuItems.vue";
 import type { TaskMenuData } from "./types";
 defineProps<{ data: TaskMenuData; active: string }>();
@@ -28,7 +29,11 @@ const collapsed = ref<Record<string, boolean>>({});
           :aria-expanded="!collapsed[section.id]"
           :aria-controls="`task-section-${section.id}`"
           @click="collapsed[section.id] = !collapsed[section.id]"
-          >{{ collapsed[section.id] ? "›" : "⌄" }}
+          ><ChevronRight
+            class="section-chevron"
+            :class="{ 'is-expanded': !collapsed[section.id] }"
+            aria-hidden="true"
+          />
           {{ section.title }}</el-button
         >
         <template v-if="section.id !== 'filters'">
@@ -112,6 +117,23 @@ const collapsed = ref<Record<string, boolean>>({});
 
   header > :first-child {
     margin-right: auto;
+  }
+
+  .section-chevron {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-right: 2px;
+    color: currentcolor;
+    stroke-width: 1.75;
+
+    &.is-expanded {
+      transform: rotate(90deg);
+    }
+
+    :deep(path) {
+      stroke-width: inherit;
+    }
   }
 
   .description {

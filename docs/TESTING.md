@@ -84,3 +84,11 @@ NAV-01，2026-12-16；T-03a / F-01 前端部分、N-03；基线 98ea482 的未�
 - 验证完成时没有提交或推送代码；后续用户已授权提交和推送。浏览器检查或代码提交不表示用户已验收。
 
 TASK-NAV-02：二级菜单类型检查、构建与目标文件 ESLint/Stylelint 通过；Playwright 验证菜单选择、路由刷新、清单折叠、占位动作、236px宽度与无页面错误。截图及范围见 [二级菜单记录](ui/task-menu/README.md)。数量和颜色为集中 Mock，不能证明真实业务统计。
+
+### 分组箭头 Lucide 替换（2026-12-16）
+
+Node 22.20.0 下执行 tsc --noEmit、vue-tsc --noEmit --skipLibCheck、vite build，均通过；TaskMenu/index.vue 的 ESLint 与 Stylelint 检查通过。Playwright/Chrome 在 1440 × 784 下验证标签箭头实际宽度 16px、路径描边 1.75px、点击折叠与 Enter 展开，以及菜单选择、路由刷新、清单折叠和管理占位提示，未出现页面异常。本次按用户新图标规范调整共享箭头，未重新进行 Figma 像素对比。[运行截图](ui/task-menu/task-menu-lucide-1440x784.png) 保留键盘操作后的焦点状态。
+
+### 管理后台图标状态修复（2026-12-16）
+
+原代码默认态使用有色 span 与 mask-image，激活态使用 img；用户截图显示默认态为实心色块。本轮改为同一个 Lucide SVG，消除遮罩依赖。Node 22.20.0 下 TypeScript 两项检查及 Vite 构建通过，修改组件的 Prettier、ESLint、Stylelint 检查通过。Playwright/Chrome 以管理员 Mock 登录，在 1440 × 784 下验证图标宽 18px、路径描边 1.75px、默认色 rgb(175, 193, 255)、激活色 rgb(35, 114, 247)，以及切回学习任务恢复默认色，无页面异常。截图：[默认态](ui/task-menu/admin-icon-default-1440x784.png)、[激活态](ui/task-menu/admin-icon-active-1440x784.png)。未改变其他图标、权限或路由逻辑；未重新进行 Figma 像素对比。
