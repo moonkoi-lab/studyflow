@@ -66,3 +66,5 @@ Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plu
 ## 尚未完成的设计
 
 真实后端、数据库、API 契约、服务端授权和生产部署均未落地。当前静态风险（生产 Mock、刷新失败队列、版本配置）见 [TASKS](../TASKS.md)。下一阶段先形成可审查设计，再分模块实现。
+
+二级 TaskMenu 通过 props 接收展示类型，Workspace 注入 src/mocks/taskMenu.ts。选择保存在 /welcome 的 task 查询参数，刷新仍可恢复；非法值回退“所有”。组件发出 select/action 事件，不直接引用 Mock，不定义后端路径。未来通过替换数据提供层接入已确认的接口。

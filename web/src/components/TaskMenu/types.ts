@@ -1,0 +1,18 @@
+export interface TaskMenuItem {
+  id: string;
+  title: string;
+  icon?: string;
+  count?: number;
+  color?: string;
+}
+export interface TaskMenuSection {
+  id: string;
+  title: string;
+  description: string;
+  items: TaskMenuItem[];
+}
+export interface TaskMenuData {
+  shortcuts: TaskMenuItem[];
+  sections: TaskMenuSection[];
+  archive: TaskMenuItem[];
+}

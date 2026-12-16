@@ -1,0 +1,127 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import MenuItems from "./MenuItems.vue";
+import type { TaskMenuData } from "./types";
+defineProps<{ data: TaskMenuData; active: string }>();
+const emit = defineEmits<{
+  select: [id: string];
+  action: [action: string, section: string];
+}>();
+const collapsed = ref<Record<string, boolean>>({});
+</script>
+<template>
+  <nav class="task-menu" aria-label="二级任务菜单">
+    <MenuItems
+      :items="data.shortcuts"
+      :active="active"
+      @select="emit('select', $event)"
+    />
+    <div class="divider" />
+    <section
+      v-for="section in data.sections"
+      :key="section.id"
+      class="task-section"
+    >
+      <header>
+        <el-button
+          text
+          :aria-expanded="!collapsed[section.id]"
+          :aria-controls="`task-section-${section.id}`"
+          @click="collapsed[section.id] = !collapsed[section.id]"
+          >{{ collapsed[section.id] ? "›" : "⌄" }}
+          {{ section.title }}</el-button
+        >
+        <template v-if="section.id !== 'filters'">
+          <el-button
+            text
+            :aria-label="`新建${section.title}`"
+            @click="emit('action', '新建', section.title)"
+            >＋</el-button
+          >
+          <el-dropdown
+            trigger="click"
+            @command="emit('action', $event, section.title)"
+            ><el-button text :aria-label="`管理${section.title}`">···</el-button
+            ><template #dropdown
+              ><el-dropdown-menu
+                ><el-dropdown-item command="编辑">编辑</el-dropdown-item
+                ><el-dropdown-item command="删除"
+                  >删除</el-dropdown-item
+                ></el-dropdown-menu
+              ></template
+            ></el-dropdown
+          >
+        </template>
+      </header>
+      <div v-show="!collapsed[section.id]" :id="`task-section-${section.id}`">
+        <MenuItems
+          v-if="section.items.length"
+          :items="section.items"
+          :active="active"
+          @select="emit('select', $event)"
+        />
+        <p v-else class="description">{{ section.description }}</p>
+      </div>
+    </section>
+    <div class="divider" />
+    <MenuItems
+      :items="data.archive"
+      :active="active"
+      @select="emit('select', $event)"
+    />
+  </nav>
+</template>
+<style scoped lang="scss">
+.task-menu {
+  display: flex;
+  flex: 0 0 236px;
+  flex-direction: column;
+  gap: 7px;
+  width: 236px;
+  height: 100%;
+  padding: 12px;
+  overflow: auto;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  background: #f5f6fb;
+
+  .divider {
+    flex-shrink: 0;
+    height: 1px;
+    background: #eaecf1;
+  }
+
+  .task-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    min-height: 18px;
+  }
+
+  header :deep(.el-button) {
+    height: 18px;
+    padding: 0 3px;
+    margin: 0;
+    font-size: 12px;
+    color: #a3a8b2;
+  }
+
+  header > :first-child {
+    margin-right: auto;
+  }
+
+  .description {
+    height: 48px;
+    padding: 10px;
+    font-size: 11px;
+    line-height: 14px;
+    color: #9ca2ad;
+    background: #eff0f6;
+    border-radius: 5px;
+  }
+}
+</style>

@@ -82,3 +82,5 @@ NAV-01，2026-12-16；T-03a / F-01 前端部分、N-03；基线 98ea482 的未�
 - 最终执行 `npx --yes pnpm@10.11.0 typecheck` 与 `build`，均通过；变更文件 ESLint / Stylelint / Prettier 及 `git diff --check` 通过。9 份受影响 Markdown 的 79 个本地链接通过，14 个 SVG 均为非空 21×21 原始资源。构建已有 Browserslist / baseline 数据过期提示，未升级依赖；生产 Mock 仍是 TASKS I-02 已知事项。
 - 未测试真实服务端身份、资源权限、数据隔离或业务数据持久化；登录页源码未改动，本轮登录只验证 Mock 接入和登出回归，不重做登录视觉验收。
 - 验证完成时没有提交或推送代码；后续用户已授权提交和推送。浏览器检查或代码提交不表示用户已验收。
+
+TASK-NAV-02：二级菜单类型检查、构建与目标文件 ESLint/Stylelint 通过；Playwright 验证菜单选择、路由刷新、清单折叠、占位动作、236px宽度与无页面错误。截图及范围见 [二级菜单记录](ui/task-menu/README.md)。数量和颜色为集中 Mock，不能证明真实业务统计。
