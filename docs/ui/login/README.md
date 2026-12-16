@@ -1,5 +1,7 @@
 # 登录页面验收
 
+> 历史实现与自验记录，不等于用户正式验收。本轮文档整理未重跑以下测试；后续任务和验证入口见 [TASKS](../../../TASKS.md) 与 [TESTING](../../TESTING.md)。截图原位保留。
+
 设计来源：Figma 画板 [1:4801](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4801)。本次未修改设计稿。
 
 ## 实现

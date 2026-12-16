@@ -1,0 +1,84 @@
+# Figma 设计索引与实现边界
+
+更新：2026-12-15。此索引从 PROJECT_CONTEXT 第 6.4 节迁入；**历史映射，不是本轮重新读取 Figma 的结果**。保留原资料快照，今后的节点、名称、设计变化只在本文维护。
+
+## 阅读与实现方式
+
+1. 先按 [REQUIREMENTS](REQUIREMENTS.md) 找需求，再按下表找指定画板；只读取本次开发所需画板及组件/交接节点，不抓取整个文件。
+2. 实现前必须通过 Figma 插件获取当前属性、截图和必要资源；核对节点是否仍有效、隐藏状态及交互。无法读取则明确阻塞，不猜测。
+3. 统一遵循 [AGENTS 的 UI 和视觉规则](../AGENTS.md)：Element Plus 真实组件，SCSS 局部覆盖，Flex/Grid；禁止交互组件图片化。基准参数只在 AGENTS 维护。
+4. 每次设计变化记录日期、节点、变化内容、相关代码/截图与验收结论。修改 Figma 须用户另行授权。
+5. 登录页有历史实机截图；其他画板没有本轮读取证据。节点存在于历史索引不等于页面或业务已实现。
+
+## 画板导航
+
+文件：[学序 V1.1](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/)。编号沿用历史交接；本表是节点检索入口，开发状态见 TASKS。
+
+| 序号 | 页面或状态          | 节点链接                                                                        |
+| ---- | ------------------- | ------------------------------------------------------------------------------- |
+| 01   | 登录                | [1:4801](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4801)   |
+| 02   | 所有任务空状态      | [1:61](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-61)       |
+| 03   | 任务详情            | [1:164](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-164)     |
+| 04   | 今日                | [1:335](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-335)     |
+| 05   | 明日                | [1:479](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-479)     |
+| 06   | 未来7天             | [1:608](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-608)     |
+| 07   | 分配给我            | [1:767](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-767)     |
+| 08   | 收集箱              | [1:896](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-896)     |
+| 09   | 已完成              | [1:1025](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-1025)   |
+| 10   | 垃圾桶              | [1:1154](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-1154)   |
+| 11   | 搜索                | [1:1283](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-1283)   |
+| 12   | 新建任务            | [1:1448](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-1448)   |
+| 13   | 编辑任务            | [1:1637](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-1637)   |
+| 14   | 进度更新            | [1:1826](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-1826)   |
+| 15   | 标签/清单           | [1:2011](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2011)   |
+| 16   | 日历                | [1:2172](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2172)   |
+| 17   | 个人统计            | [1:2339](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2339)   |
+| 18   | 我的小组            | [1:2473](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2473)   |
+| 19   | 组长视图            | [1:2564](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2564)   |
+| 20   | 普通成员视图        | [1:2708](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2708)   |
+| 21   | 成员管理            | [1:2852](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2852)   |
+| 22   | 任务分配弹窗        | [1:2993](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2993)   |
+| 23   | 反馈                | [1:3153](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3153)   |
+| 24   | 公告                | [1:3313](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3313)   |
+| 25   | 设置                | [1:3411](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3411)   |
+| 26   | 管理端概览          | [1:3488](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3488)   |
+| 27   | 用户管理            | [1:3608](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3608)   |
+| 28   | 用户编辑            | [1:3758](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3758)   |
+| 29   | 小组管理            | [1:3924](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3924)   |
+| 30   | 小组编辑            | [1:4042](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4042)   |
+| 31   | 类别维护            | [1:4176](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4176)   |
+| 32   | 类别编辑            | [1:4300](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4300)   |
+| 33   | 公告管理            | [1:4438](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4438)   |
+| 34   | 发布公告            | [1:4550](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4550)   |
+| 35   | 管理端数据统计      | [1:4676](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-4676)   |
+| 36   | 组件规范            | [1:2](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-2)         |
+| 37   | 注册                | [13:200](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-200)   |
+| 38   | 创建小组            | [13:230](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-230)   |
+| 39   | 加入小组            | [13:343](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-343)   |
+| 40   | 添加成员            | [13:452](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-452)   |
+| 41   | 小组任务只读        | [13:623](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-623)   |
+| 42   | 头像下拉菜单        | [13:793](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-793)   |
+| 43   | 403 页面            | [13:986](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-986)   |
+| 44   | 删除确认            | [13:1005](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=13-1005) |
+| 45   | 任务详情评论状态    | [24:273](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=24-273)   |
+| 46   | Codex 开发交接 V1.1 | [24:472](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=24-472)   |
+
+## 已有实现及证据
+
+| 范围               | 当前代码/证据                                                                                                       | 边界                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 登录 01            | [页面](../web/src/views/login/index.vue)、[样式](../web/src/style/login.scss)、[历史验收与截图](ui/login/README.md) | 有副标题、账号/密码表单及注册提示；真实后端和注册尚未完成     |
+| Logo 与字体        | [资源来源及许可](../web/src/assets/login/studyflow/README.md)                                                       | 原始 Logo SVG；字体为登录静态文字子集，新增文案需复核字形覆盖 |
+| 首页/布局/网站标识 | web/src/views/welcome、web/src/layout、web/public                                                                   | 品牌替换已存在，仍为模板布局；不是其余 StudyFlow 画板的实现   |
+| 错误与权限演示     | web/src/views/error、web/src/views/permission                                                                       | 模板功能，不等于 Figma 43 或业务权限验收                      |
+
+登录的最新历史变化是增加“学习进度管理系统”副标题、调整表单间距；使用已有 [原稿](ui/login/figma-reference.png) 与 [实机截图](ui/login/login-1440x784.png)，不再创建同一组截图文档。本轮未重新截图或宣称像素级验收通过。
+
+## 设计与业务待确认
+
+- F-05 标签分类与 F-13 系统类别不同；清单也不自动等于类别，见 DEC-P04。
+- 公告、评论及管理端统计属于学校必做，不能因当前未开发或画板不完整而省略。
+- 垃圾桶恢复/彻底删除、日历、反馈与设置的范围，以及是否开放注册，分别见 DEC-P11 / DEC-P02。
+- 历史交接中“摘要”菜单、子项悬停操作、下拉箭头、密码可见性、管理端分页仍需在对应开发任务中复核；不声称已修复。
+- 完成率、趋势、状态分组等必须按确认的数据口径展示。图中示例数字、成员和任务不得作为正式业务默认数据。
+- 无画板覆盖的必做流程记录为设计缺口，向用户确认，不自行制作新的 Figma 页面或增加业务规则。

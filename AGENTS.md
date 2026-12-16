@@ -114,3 +114,36 @@
 - 不提交 `node_modules`、构建产物、本地 IDE 缓存、运行日志、含真实秘密的环境配置或个人信息。前端环境变量是公开可见的，不可存放秘密。
 - 可提供脱敏的配置示例；仓库公开时尤其注意论文原件中的学号、联系方式等个人信息。
 - 保留 Pure Admin Thin 的 MIT 许可证及版权声明，并在 README 和论文中如实说明模板来源与自主实现的业务内容。
+
+## 10. 文档索引与按需阅读（长期约束）
+
+每次先读本文件，检查 Git 状态，再读 [TASKS](TASKS.md) 中与本次任务有关的条目和相关源码。首次交接、需求来源不清或学校要求冲突时完整阅读 [PROJECT_CONTEXT](docs/PROJECT_CONTEXT.md)；日常任务只读相关章节，不反复加载全部背景、全部画板或所有技术文档。
+
+| 任务 / 需要了解的内容           | 必读入口                                                           | 仅在涉及该主题时补读                                                   |
+| ------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| 环境、启动、项目现状            | [README](README.md)、[TASKS](TASKS.md)                             | [DEPLOYMENT](docs/DEPLOYMENT.md)、[初始化历史](docs/initialization.md) |
+| 学校必做范围、需求与可行性      | [REQUIREMENTS](docs/REQUIREMENTS.md)                               | PROJECT_CONTEXT 第 3–5 节及学校后续通知                                |
+| 阶段安排、范围与依赖            | [PLANS](PLANS.md)、TASKS                                           | [DECISIONS](docs/DECISIONS.md) 中阻塞项                                |
+| 指定页面或组件开发              | REQUIREMENTS 对应条目、[DESIGN](docs/DESIGN.md) 对应画板、相关源码 | 当前指定 Figma 数据/截图；登录参考 [既有验收](docs/ui/login/README.md) |
+| 公共架构、请求封装、Store、路由 | [ARCHITECTURE](docs/ARCHITECTURE.md)                               | [API](docs/API.md)、[PERMISSIONS](docs/PERMISSIONS.md)                 |
+| 后端、数据库、迁移              | ARCHITECTURE、[DATABASE](docs/DATABASE.md)、相关决策               | REQUIREMENTS、API、PERMISSIONS 的对应模块                              |
+| API、认证与联调                 | API、PERMISSIONS、相关源码                                         | DATABASE、DECISIONS、TESTING                                           |
+| 测试、缺陷、视觉验收            | [TESTING](docs/TESTING.md)、对应需求/契约                          | DESIGN 或 PERMISSIONS 及历史证据                                       |
+| 部署、环境与发布                | DEPLOYMENT、TASKS                                                  | [CHANGELOG](CHANGELOG.md)、TESTING、相关决策                           |
+| 论文、答辩与溯源                | REQUIREMENTS 的 D-01–D-03、PROJECT_CONTEXT                         | 已确认设计及真实测试/部署证据                                          |
+
+链接是检索入口，不要求每次读完整文件；优先使用标题、需求 ID、任务 ID、决策 ID 定位段落。发生范围扩大、契约变更或上下文不足时再补读，不为了减少 Token 漏读安全、权限或学校硬性约束。
+
+## 11. 文档权威来源与维护（长期约束）
+
+- PROJECT_CONTEXT 保留学校材料与历史讨论的脱敏来源快照，不把后续进度反写成学校原文。动态需求由 REQUIREMENTS 维护，动态设计索引由 DESIGN 维护。
+- 状态仅在 TASKS 维护；阶段依赖在 PLANS；架构职责在 ARCHITECTURE；数据契约在 DATABASE；接口契约在 API；权限矩阵在 PERMISSIONS；测试证据在 TESTING；部署说明在 DEPLOYMENT；重要取舍和确认依据在 DECISIONS；正式版本历史在 CHANGELOG。
+- README 保留项目入口、真实运行方式和简短现状，不复制整套字段、接口或测试结论。初始化、登录截图等已有证据原位复用，不重复创建同类文档。
+- 每次任务结束必须更新 TASKS 和实际受影响的文档；未变化的文档不为刷新日期而重写。需求/字段/API/权限变化先记录来源和确认依据，再同步受影响的测试与实现。
+- 所有结论区分“学校要求、既有约定、当前代码事实、待确认方案、实际验证”。无真实 E-R 图/表结构/API 约定时写待确认，不把建议、Mock 或 Figma 示例当定稿。
+- 开发状态统一使用待开发、进行中、待验收、已验收、待确认；“已验收”必须附用户确认依据。提交或推送不自动代表业务验收。
+- 记录实际检查命令、范围、环境、日期、结果与证据；引用历史结果标明未重跑，不能把未执行测试记为通过。本轮仅文档任务不必重跑业务测试，但应校验本地链接、需求覆盖、交叉引用、Markdown 格式及变更范围。
+- 学校必做功能不可因画板缺失、时间安排或模板不支持而静默删除；相关冲突进入 DECISIONS 并交用户确认。书目、实验和性能数据未经核验不得用于论文结论。
+- 数据/API/权限重大确认项按模块在实施前询问，不一次索取全部未来决策。保持单一权威来源，通过链接复用，避免复制后长期分叉。
+- 文档中的状态、统计和版本应能追溯到代码或证据；模板 6.2.0 不是 StudyFlow 正式发布版本。尚无版本发布时使用“未发布”，不编造版本号。
+- 学校原件与个人信息不放入公开文档；如需本地 docs/reference/，先确认忽略规则与已跟踪情况。维护文档不构成提交、推送或修改 Figma 的授权。

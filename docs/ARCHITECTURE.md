@@ -1,0 +1,58 @@
+# 系统架构与职责
+
+更新：2026-12-15。区分实际代码与目标架构；不是后端技术版本或接口的最终定稿。
+
+## 当前实现
+
+前端基于 Pure Admin Thin 非国际化版 6.2.0，沿用 Vue3、TypeScript、Element Plus、Pinia、Vue Router、Axios、ECharts、SCSS/Tailwind、Vite。精确依赖由 [package.json](../web/package.json) 与锁文件决定，不在文档复制全部版本。
+
+| 路径                                        | 职责与现状                                               |
+| ------------------------------------------- | -------------------------------------------------------- |
+| web/src/main.ts、config/                    | 注册插件、加载 platform-config.json、初始化 Store 与路由 |
+| web/src/views/login/、style/login.scss      | 学序登录页及局部样式，调用现有 Store                     |
+| web/src/views/welcome/、error/、permission/ | 品牌首页与模板错误/权限演示                              |
+| web/src/layout/、components/                | 现有布局和组件，后续按画板逐步适配，不另建一套框架       |
+| web/src/api/                                | 当前仅用户认证与动态路由请求；正式契约见 API             |
+| web/src/utils/http/、utils/auth.ts          | Axios 拦截、Token 读写与刷新；缺口见 TASKS               |
+| web/src/store/、router/                     | 用户/权限/布局状态、静态及动态路由、前端守卫             |
+| web/mock/、build/plugins.ts                 | 演示认证及路由数据；当前生产 Mock 开关仍启用             |
+| server/、sql/                               | 仅 .gitkeep，没有 Java 工程、数据库结构或迁移脚本        |
+
+现有登录链路：
+
+```mermaid
+flowchart LR
+  Form[登录表单校验] --> Store[Pinia loginByUsername]
+  Store --> API[src/api/user.ts]
+  API --> HTTP[现有 Axios 封装]
+  HTTP --> Mock[演示 Mock]
+  Mock --> Token[setToken 与用户信息]
+  Token --> Routes[initRouter 获取动态路由]
+  Routes --> Home[进入首页]
+```
+
+这个链路说明代码组织，不证明真实认证安全性。Cookie/本地存储及当前响应字段见 [API](API.md)，角色和数据隔离见 [PERMISSIONS](PERMISSIONS.md)。
+
+## 目标架构与功能结构
+
+前后端分离：浏览器 Vue3 页面通过现有请求封装调用 Spring Boot，后端负责认证、授权、业务规则及事务，MySQL 持久化。生产环境须使用真实后端，不能靠前端 Mock 或菜单隐藏完成业务验收。
+
+- 学习者业务：个人任务、子项、进度记录、标签分类、筛选查询、小组协作、评论、个人统计。
+- 小组管理业务：组内成员关系、任务分配、成员反馈与小组进度；组长是小组范围内的管理身份。
+- 系统管理业务：用户、小组、系统任务类别、公告、管理数据统计。
+- 公共能力：认证/权限、统一错误反馈、数据校验与事务、审计所需业务记录。
+
+Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plus 仅为候选；版本、构建工具、角色存储与认证协议通过 [DECISIONS](DECISIONS.md) 确认后更新此处。Controller/Service/Mapper/Entity/DTO/VO 是建议分层，不表示目录或依赖已创建。
+
+## 模块边界
+
+- 前端负责交互、展示和必要的输入预校验；用户身份、资源归属、任务状态与进度最终由后端校验。
+- 所有 API 复用现有 Axios 封装、Store 和路由机制；不能在页面各建客户端、角色体系或 Token 处理流程。
+- 有子项的进度计算、协作更新的一致性、统计汇总均属于后端职责；具体规则待设计确认。
+- 系统类别、个人清单、标签保持概念独立；物理实体及关联见 DATABASE 的待确认清单。
+- 数据库结构只在 DATABASE 维护，接口只在 API 维护，权限矩阵只在 PERMISSIONS 维护；本文不复制字段清单。
+- 不引入微服务、独立实时通信或其他未授权架构；性能、并发和部署规模先确认需求。
+
+## 尚未完成的设计
+
+真实后端、数据库、API 契约、服务端授权和生产部署均未落地。当前静态风险（生产 Mock、刷新失败队列、版本配置）见 [TASKS](../TASKS.md)。下一阶段先形成可审查设计，再分模块实现。
