@@ -12,6 +12,8 @@ declare global {
    * @description 完整子路由的`meta`配置表
    */
   interface CustomizeRouteMeta {
+    /** 使用 StudyFlow 一级导航外壳，其他模板路由保持原有 Layout。 */
+    primaryNavigation?: boolean;
     /** 菜单名称（兼容国际化、非国际化，如何用国际化的写法就必须在根目录的`locales`文件夹下对应添加） `必填` */
     title: string;
     /** 菜单图标 `可选` */

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import "animate.css";
+import { useRoute } from "vue-router";
+import StudyFlowWorkspace from "./components/primary-navigation/Workspace.vue";
 // 引入 src/components/ReIcon/src/offlineIcon.ts 文件中所有使用addIcon添加过的本地图标
 import "@/components/ReIcon/src/offlineIcon";
 import { setType } from "./types";
@@ -32,6 +34,7 @@ import NavHorizontal from "./components/lay-sidebar/NavHorizontal.vue";
 import BackTopIcon from "@/assets/svg/back_top.svg?component";
 
 const appWrapperRef = ref();
+const route = useRoute();
 const { isDark } = useDark();
 const { layout } = useLayout();
 const isMobile = deviceDetection();
@@ -157,7 +160,8 @@ const LayHeader = defineComponent({
 </script>
 
 <template>
-  <div ref="appWrapperRef" :class="['app-wrapper', set.classes]">
+  <StudyFlowWorkspace v-if="route.meta.primaryNavigation" />
+  <div v-else ref="appWrapperRef" :class="['app-wrapper', set.classes]">
     <div
       v-show="
         set.device === 'mobile' &&

@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-截至 2026-12-15 的源码核对：已引入前端基础工程，完成登录页及 StudyFlow 品牌改造；登录仍走演示 Mock，注册仅提示未开放，其余任务/小组/统计/管理业务尚未实现。server/、sql/ 仅预留目录，不能视作已有后端或数据库。实际任务状态及风险见 [TASKS](TASKS.md)，历史验证见 [TESTING](docs/TESTING.md)。
+截至 2026-12-16：已引入前端基础工程，完成登录页、StudyFlow 品牌及最左侧一级导航实现，等待验收；登录仍走演示 Mock，注册仅提示未开放。一级导航支持路由切换、角色菜单及头像入口，目标页面暂为占位，二级菜单和任务/小组/统计/管理业务尚未实现。server/、sql/ 仅预留目录，不能视作已有后端或数据库。实际任务状态及风险见 [TASKS](TASKS.md)，历史验证见 [TESTING](docs/TESTING.md)。
 
 ## 技术栈与目录
 
@@ -43,7 +43,7 @@ npx --yes pnpm@10.11.0 typecheck
 npx --yes pnpm@10.11.0 build
 ```
 
-本轮文档整理没有重新执行这些命令；历史结果和后续测试方案见 TESTING。当前 build 配置仍启用生产 Mock，构建成功不表示可作为真实系统部署。
+本轮一级导航的检查结果和历史验证分开记录于 [TESTING](docs/TESTING.md)。导航演示账号及截图见 [导航验收](docs/ui/navigation/README.md)。当前 build 配置仍启用生产 Mock，构建成功不表示可作为真实系统部署。
 
 安装时 prepare 在根仓库配置 web/.husky；提交钩子进入 web 调用已安装的 lint-staged/commitlint。提交说明使用 Conventional Commits，例如 `fix: 修复登录校验`；未经明确授权不提交或推送。
 
@@ -68,4 +68,4 @@ npx --yes pnpm@10.11.0 build
 
 [官方文档](https://pure-admin.cn/pages/introduction/) · [Figma V1.1](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/) · [开发交接](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=24-472)
 
-本次文档整理未重新读取全部 Figma；具体开发时按 DESIGN 索引获取指定画板的最新设计，不擅自修改设计稿。
+一级导航已按指定画板及相关状态读取 Figma；具体开发仍按 DESIGN 索引获取当次画板，不擅自修改设计稿。

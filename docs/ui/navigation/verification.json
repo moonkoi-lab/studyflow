@@ -1,0 +1,678 @@
+{
+  "date": "2026-12-16T06:16:28.124Z",
+  "viewport": {
+    "width": 1440,
+    "height": 784
+  },
+  "checks": [
+    "common: Mock 登录、菜单权限及 Figma 尺寸",
+    "common: 全部菜单点击、路由及选中状态",
+    "common: 头像身份、个人资料和设置入口",
+    "Tooltip、Hover、Enter/Space、前进后退、刷新保留登录和选中状态",
+    "1024×768、1280×720、1920×1080：48px 导航、底部锚定、无横向溢出",
+    "common: 直接访问管理后台及刷新均拒绝",
+    "common: 原 Store 退出、未登录访问拦截",
+    "leader: Mock 登录、菜单权限及 Figma 尺寸",
+    "leader: 全部菜单点击、路由及选中状态",
+    "leader: 头像身份、个人资料和设置入口",
+    "leader: 直接访问管理后台及刷新均拒绝",
+    "leader: 原 Store 退出、未登录访问拦截",
+    "admin: Mock 登录、菜单权限及 Figma 尺寸",
+    "admin: 全部菜单点击、路由及选中状态",
+    "admin: 头像身份、个人资料和设置入口",
+    "admin: 管理路由直接访问和刷新",
+    "admin: 原 Store 退出、未登录访问拦截"
+  ],
+  "roles": {
+    "common": {
+      "label": "普通学习者",
+      "geometry": {
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 784,
+          "top": 0,
+          "right": 48,
+          "bottom": 784,
+          "left": 0
+        },
+        "background": "rgb(35, 114, 247)",
+        "items": [
+          {
+            "title": "学习任务",
+            "bounds": {
+              "x": 7,
+              "y": 49,
+              "width": 34,
+              "height": 34,
+              "top": 49,
+              "right": 41,
+              "bottom": 83,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "学习日历",
+            "bounds": {
+              "x": 7,
+              "y": 92,
+              "width": 34,
+              "height": 34,
+              "top": 92,
+              "right": 41,
+              "bottom": 126,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "小组协作",
+            "bounds": {
+              "x": 7,
+              "y": 135,
+              "width": 34,
+              "height": 34,
+              "top": 135,
+              "right": 41,
+              "bottom": 169,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "个人统计",
+            "bounds": {
+              "x": 7,
+              "y": 178,
+              "width": 34,
+              "height": 34,
+              "top": 178,
+              "right": 41,
+              "bottom": 212,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "搜索",
+            "bounds": {
+              "x": 7,
+              "y": 221,
+              "width": 34,
+              "height": 34,
+              "top": 221,
+              "right": 41,
+              "bottom": 255,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "系统公告",
+            "bounds": {
+              "x": 7,
+              "y": 713,
+              "width": 34,
+              "height": 34,
+              "top": 713,
+              "right": 41,
+              "bottom": 747,
+              "left": 7
+            },
+            "radius": "7px"
+          }
+        ],
+        "images": [
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 7,
+              "y": 6,
+              "width": 34,
+              "height": 34,
+              "top": 6,
+              "right": 41,
+              "bottom": 40,
+              "left": 7
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 55.5,
+              "width": 21,
+              "height": 21,
+              "top": 55.5,
+              "right": 34.5,
+              "bottom": 76.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 98.5,
+              "width": 21,
+              "height": 21,
+              "top": 98.5,
+              "right": 34.5,
+              "bottom": 119.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 141.5,
+              "width": 21,
+              "height": 21,
+              "top": 141.5,
+              "right": 34.5,
+              "bottom": 162.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 184.5,
+              "width": 21,
+              "height": 21,
+              "top": 184.5,
+              "right": 34.5,
+              "bottom": 205.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 227.5,
+              "width": 21,
+              "height": 21,
+              "top": 227.5,
+              "right": 34.5,
+              "bottom": 248.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 678.5,
+              "width": 21,
+              "height": 21,
+              "top": 678.5,
+              "right": 34.5,
+              "bottom": 699.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 719.5,
+              "width": 21,
+              "height": 21,
+              "top": 719.5,
+              "right": 34.5,
+              "bottom": 740.5,
+              "left": 13.5
+            }
+          }
+        ],
+        "overflow": false
+      }
+    },
+    "leader": {
+      "label": "小组组长",
+      "geometry": {
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 784,
+          "top": 0,
+          "right": 48,
+          "bottom": 784,
+          "left": 0
+        },
+        "background": "rgb(35, 114, 247)",
+        "items": [
+          {
+            "title": "学习任务",
+            "bounds": {
+              "x": 7,
+              "y": 49,
+              "width": 34,
+              "height": 34,
+              "top": 49,
+              "right": 41,
+              "bottom": 83,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "学习日历",
+            "bounds": {
+              "x": 7,
+              "y": 92,
+              "width": 34,
+              "height": 34,
+              "top": 92,
+              "right": 41,
+              "bottom": 126,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "小组协作",
+            "bounds": {
+              "x": 7,
+              "y": 135,
+              "width": 34,
+              "height": 34,
+              "top": 135,
+              "right": 41,
+              "bottom": 169,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "个人统计",
+            "bounds": {
+              "x": 7,
+              "y": 178,
+              "width": 34,
+              "height": 34,
+              "top": 178,
+              "right": 41,
+              "bottom": 212,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "搜索",
+            "bounds": {
+              "x": 7,
+              "y": 221,
+              "width": 34,
+              "height": 34,
+              "top": 221,
+              "right": 41,
+              "bottom": 255,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "系统公告",
+            "bounds": {
+              "x": 7,
+              "y": 713,
+              "width": 34,
+              "height": 34,
+              "top": 713,
+              "right": 41,
+              "bottom": 747,
+              "left": 7
+            },
+            "radius": "7px"
+          }
+        ],
+        "images": [
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 7,
+              "y": 6,
+              "width": 34,
+              "height": 34,
+              "top": 6,
+              "right": 41,
+              "bottom": 40,
+              "left": 7
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 55.5,
+              "width": 21,
+              "height": 21,
+              "top": 55.5,
+              "right": 34.5,
+              "bottom": 76.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 98.5,
+              "width": 21,
+              "height": 21,
+              "top": 98.5,
+              "right": 34.5,
+              "bottom": 119.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 141.5,
+              "width": 21,
+              "height": 21,
+              "top": 141.5,
+              "right": 34.5,
+              "bottom": 162.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 184.5,
+              "width": 21,
+              "height": 21,
+              "top": 184.5,
+              "right": 34.5,
+              "bottom": 205.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 227.5,
+              "width": 21,
+              "height": 21,
+              "top": 227.5,
+              "right": 34.5,
+              "bottom": 248.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 678.5,
+              "width": 21,
+              "height": 21,
+              "top": 678.5,
+              "right": 34.5,
+              "bottom": 699.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 719.5,
+              "width": 21,
+              "height": 21,
+              "top": 719.5,
+              "right": 34.5,
+              "bottom": 740.5,
+              "left": 13.5
+            }
+          }
+        ],
+        "overflow": false
+      }
+    },
+    "admin": {
+      "label": "系统管理员",
+      "geometry": {
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 784,
+          "top": 0,
+          "right": 48,
+          "bottom": 784,
+          "left": 0
+        },
+        "background": "rgb(35, 114, 247)",
+        "items": [
+          {
+            "title": "学习任务",
+            "bounds": {
+              "x": 7,
+              "y": 49,
+              "width": 34,
+              "height": 34,
+              "top": 49,
+              "right": 41,
+              "bottom": 83,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "学习日历",
+            "bounds": {
+              "x": 7,
+              "y": 92,
+              "width": 34,
+              "height": 34,
+              "top": 92,
+              "right": 41,
+              "bottom": 126,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "小组协作",
+            "bounds": {
+              "x": 7,
+              "y": 135,
+              "width": 34,
+              "height": 34,
+              "top": 135,
+              "right": 41,
+              "bottom": 169,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "管理后台",
+            "bounds": {
+              "x": 7,
+              "y": 178,
+              "width": 34,
+              "height": 34,
+              "top": 178,
+              "right": 41,
+              "bottom": 212,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "个人统计",
+            "bounds": {
+              "x": 7,
+              "y": 221,
+              "width": 34,
+              "height": 34,
+              "top": 221,
+              "right": 41,
+              "bottom": 255,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "搜索",
+            "bounds": {
+              "x": 7,
+              "y": 264,
+              "width": 34,
+              "height": 34,
+              "top": 264,
+              "right": 41,
+              "bottom": 298,
+              "left": 7
+            },
+            "radius": "7px"
+          },
+          {
+            "title": "系统公告",
+            "bounds": {
+              "x": 7,
+              "y": 713,
+              "width": 34,
+              "height": 34,
+              "top": 713,
+              "right": 41,
+              "bottom": 747,
+              "left": 7
+            },
+            "radius": "7px"
+          }
+        ],
+        "images": [
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 7,
+              "y": 6,
+              "width": 34,
+              "height": 34,
+              "top": 6,
+              "right": 41,
+              "bottom": 40,
+              "left": 7
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 55.5,
+              "width": 21,
+              "height": 21,
+              "top": 55.5,
+              "right": 34.5,
+              "bottom": 76.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 98.5,
+              "width": 21,
+              "height": 21,
+              "top": 98.5,
+              "right": 34.5,
+              "bottom": 119.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 141.5,
+              "width": 21,
+              "height": 21,
+              "top": 141.5,
+              "right": 34.5,
+              "bottom": 162.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 227.5,
+              "width": 21,
+              "height": 21,
+              "top": 227.5,
+              "right": 34.5,
+              "bottom": 248.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 270.5,
+              "width": 21,
+              "height": 21,
+              "top": 270.5,
+              "right": 34.5,
+              "bottom": 291.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 678.5,
+              "width": 21,
+              "height": 21,
+              "top": 678.5,
+              "right": 34.5,
+              "bottom": 699.5,
+              "left": 13.5
+            }
+          },
+          {
+            "loaded": true,
+            "bounds": {
+              "x": 13.5,
+              "y": 719.5,
+              "width": 21,
+              "height": 21,
+              "top": 719.5,
+              "right": 34.5,
+              "bottom": 740.5,
+              "left": 13.5
+            }
+          }
+        ],
+        "overflow": false
+      }
+    }
+  },
+  "errors": [],
+  "browser": "159.0.8154.59",
+  "visual": {
+    "scope": "左侧 48×784 CSS px；不比较未开发的右侧内容",
+    "threshold": 0.1,
+    "pixels": 211,
+    "total": 37632,
+    "ratio": 0.005606930272108844
+  }
+}

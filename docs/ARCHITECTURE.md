@@ -1,6 +1,6 @@
 # 系统架构与职责
 
-更新：2026-12-15。区分实际代码与目标架构；不是后端技术版本或接口的最终定稿。
+更新：2026-12-16。区分实际代码与目标架构；不是后端技术版本或接口的最终定稿。
 
 ## 当前实现
 
@@ -32,6 +32,16 @@ flowchart LR
 ```
 
 这个链路说明代码组织，不证明真实认证安全性。Cookie/本地存储及当前响应字段见 [API](API.md)，角色和数据隔离见 [PERMISSIONS](PERMISSIONS.md)。
+
+## 一级导航接入（2026-12-16）
+
+`layout/components/primary-navigation/index.vue` 为 Element Plus 导航组件，通过 items、user、activePath 接收数据，发出 navigate、refresh、logout 事件。`Workspace.vue` 复用现有用户 Pinia Store 与 Vue Router，将菜单权限、当前路由、头像和登出连接起来；不新建认证 Store 或请求客户端。
+
+`navigation.ts` 是菜单顺序、路由及角色限制的单一配置来源，`router/modules/home.ts` 从它生成静态占位路由。原 Layout 只为 `meta.primaryNavigation` 路由启用导航外壳，其他模板路由仍保留原布局。`navigation-placeholder/index.vue` 为复用占位内容，未建立二级菜单或业务实现。
+
+管理员入口与 `/admin` 路由共用 roles 配置。原认证守卫的拒绝分支改为 `return next('/access-denied')` 对应的对象形式，使用现有静态 403 路由并结束当前分支，避免首次导航尚未加载动态 403 或重复 next。后端授权仍未实现。
+
+Mock 身份及权限边界见 [PERMISSIONS](PERMISSIONS.md)，浏览器证据见 [导航验收](ui/navigation/README.md)。
 
 ## 目标架构与功能结构
 

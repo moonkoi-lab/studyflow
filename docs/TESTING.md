@@ -23,7 +23,7 @@ pnpm exec stylelint src/style/login.scss
 pnpm exec prettier --check src/views/login/index.vue src/style/login.scss
 ```
 
-若使用 README 的 npx 固定版本方式，将 pnpm 替换为 npx --yes pnpm@10.11.0。现有 lint 脚本含 --fix/--write，不要为文档任务运行全量自动改写。仓库目前没有 test 脚本或已入库的 Playwright 自动化套件；历史 Playwright 执行不等于有可复跑的仓库测试套件。
+若使用 README 的 npx 固定版本方式，将 pnpm 替换为 npx --yes pnpm@10.11.0。现有 lint 脚本含 --fix/--write，不要为文档任务运行全量自动改写。package.json 尚无 test 脚本；本轮增加可复跑的 [一级导航 Playwright 脚本](ui/navigation/verify.cjs)，依赖安装于临时目录，运行方式见对应 README。历史登录验证仍没有完整入库套件。
 
 ## 核心测试矩阵（计划，均未执行真实后端测试）
 
@@ -69,3 +69,16 @@ DOC-01，源码核对 2026-12-15，文档最终校核 2026-12-16；代码基线 
 ## 后续结果记录模板
 
 记录 ID / 日期 / 任务和需求 ID / 提交或工作区版本 / 环境 / 数据来源 / 前置条件 / 步骤与命令 / 预期 / 实际 / 通过、失败或受阻 / 截图日志位置（脱敏） / 缺陷与回归 / 用户验收依据。
+
+## 一级导航验证记录
+
+NAV-01，2026-12-16；T-03a / F-01 前端部分、N-03；基线 98ea482 的未提交工作区。设计为 Figma 1:61 的左侧一级导航，Mock 数据通过原登录 Store 进入。
+
+- 前端服务与构建 Node 22.20.0、pnpm 10.11.0；临时浏览器脚本宿主 Node 24.19.0、Playwright 1.66.0 + 本机 Chrome 159.0.8154.59；1440×784 CSS px、deviceScaleFactor=1。
+- 已运行本地 Vite 服务与验收脚本，17 组检查通过，无浏览器 pageerror 或请求 4xx/5xx；详情、截图和机器结果在 [导航验收](ui/navigation/README.md)。
+- 覆盖三种演示身份、全部入口点击及路由高亮、Tooltip/Hover、Enter/Space、浏览器历史、刷新、头像菜单、原 Store 登出、学习者/组长直达管理路由拒绝、管理员直达及刷新、未登录访问拦截。
+- 1024×768、1280×720、1920×1080 下导航宽度、底部位置、无横向溢出通过。未扩展移动端或深色模式。
+- 修复 Element Plus 默认缩进、菜单 Enter 事件；角色拒绝分支 return 后使用现有静态 403。头像菜单 5px 间隔和自适应高度按用户明确回复保留。
+- 最终执行 `npx --yes pnpm@10.11.0 typecheck` 与 `build`，均通过；变更文件 ESLint / Stylelint / Prettier 及 `git diff --check` 通过。9 份受影响 Markdown 的 79 个本地链接通过，14 个 SVG 均为非空 21×21 原始资源。构建已有 Browserslist / baseline 数据过期提示，未升级依赖；生产 Mock 仍是 TASKS I-02 已知事项。
+- 未测试真实服务端身份、资源权限、数据隔离或业务数据持久化；登录页源码未改动，本轮登录只验证 Mock 接入和登出回归，不重做登录视觉验收。
+- 验证完成时没有提交或推送代码；后续用户已授权提交和推送。浏览器检查或代码提交不表示用户已验收。

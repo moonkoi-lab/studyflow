@@ -1,5 +1,9 @@
-const { VITE_HIDE_HOME } = import.meta.env;
+import {
+  primaryNavigationItems,
+  accountNavigationItems
+} from "@/layout/components/primary-navigation/navigation";
 const Layout = () => import("@/layout/index.vue");
+const Placeholder = () => import("@/views/navigation-placeholder/index.vue");
 
 export default {
   path: "/",
@@ -12,14 +16,22 @@ export default {
     rank: 0
   },
   children: [
-    {
-      path: "/welcome",
-      name: "Welcome",
-      component: () => import("@/views/welcome/index.vue"),
+    ...primaryNavigationItems.map(item => ({
+      path: item.path,
+      name: item.name,
+      component: Placeholder,
       meta: {
-        title: "首页",
-        showLink: VITE_HIDE_HOME === "true" ? false : true
+        title: item.title,
+        roles: item.roles,
+        activePath: item.path,
+        primaryNavigation: true
       }
-    }
+    })),
+    ...accountNavigationItems.map(item => ({
+      path: item.path,
+      name: item.name,
+      component: Placeholder,
+      meta: { title: item.title, showLink: false, primaryNavigation: true }
+    }))
   ]
 } satisfies RouteConfigsTable;

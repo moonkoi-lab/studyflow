@@ -10,7 +10,7 @@ export default defineFakeRoute([
         return {
           success: true,
           data: {
-            avatar: "https://avatars.githubusercontent.com/u/44761321",
+            avatar: "/mock/studyflow-avatar.png",
             username: "admin",
             nickname: "小铭",
             // 一个用户可能有多个角色
@@ -26,10 +26,14 @@ export default defineFakeRoute([
         return {
           success: true,
           data: {
-            avatar: "https://avatars.githubusercontent.com/u/52823142",
-            username: "common",
-            nickname: "小林",
-            roles: ["common"],
+            avatar: "/mock/studyflow-avatar.png",
+            username: body.username === "leader" ? "leader" : "common",
+            nickname: body.username === "leader" ? "演示组长" : "演示学习者",
+            // 仅用于一级导航验收：组长仍是 common，不授予系统管理权限。
+            roles:
+              body.username === "leader"
+                ? ["common", "mock-group-leader"]
+                : ["common"],
             permissions: ["permission:btn:add", "permission:btn:edit"],
             accessToken: "eyJhbGciOiJIUzUxMiJ9.common",
             refreshToken: "eyJhbGciOiJIUzUxMiJ9.commonRefresh",

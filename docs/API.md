@@ -1,6 +1,6 @@
 # API 现状与契约准备
 
-更新：2026-12-15。**以下接口仅描述现有模板/Mock 适配，不是已确认的 Spring Boot 契约。** 当前没有真实后端实现；任务、小组和管理接口的路径、DTO、错误码一律待确认。
+更新：2026-12-16。**以下接口仅描述现有模板/Mock 适配，不是已确认的 Spring Boot 契约。** 当前没有真实后端实现；任务、小组和管理接口的路径、DTO、错误码一律待确认。
 
 ## 当前调用入口
 
@@ -13,6 +13,8 @@
 | GET /get-async-routes  | src/api/routes.ts、router/utils.ts  | 响应 success 和 data 路由数组                                                                                 | Mock 返回模板权限演示路由，不是已实现管理端       |
 
 现有 type 的 expires 标注 Date，而 Mock 返回日期字符串，auth.ts 再转毫秒时间戳。正式接口必须明确传输格式和时区，不能直接把 TypeScript Date 当 JSON 契约。
+
+2026-12-16 一级导航仅扩展现有登录 Mock 的用户资料和组长演示标记，响应结构与请求路径未改变，见 [PERMISSIONS](PERMISSIONS.md)。新增 `/calendar`、`/groups`、`/admin` 等是浏览器页面路由，不是后端 API。
 
 ## 当前认证与错误处理行为
 
