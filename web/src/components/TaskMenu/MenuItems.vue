@@ -46,6 +46,7 @@ const icon = (name: string) =>
   display: flex;
   flex-direction: column;
   gap: 7px;
+  padding: 0 5px;
   background: transparent;
   border: 0;
 
@@ -63,6 +64,7 @@ const icon = (name: string) =>
     }
 
     &.is-active {
+      padding: 10px;
       font-weight: 700;
       background: #e1e7fc;
     }
@@ -74,8 +76,7 @@ const icon = (name: string) =>
   }
 
   :deep(.el-menu-item.tag-item) {
-    height: 17px;
-    padding: 0;
+    padding: 0 5px;
     font-size: 13px;
     color: #9298a5;
   }

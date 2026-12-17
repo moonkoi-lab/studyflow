@@ -6,20 +6,9 @@ import PrimaryNavigation from "./index.vue";
 import { primaryNavigationItems, canAccessNavigation } from "./navigation";
 
 import TaskMenu from "@/components/TaskMenu/index.vue";
-import { createTaskMenuMock } from "@/mocks/taskMenu";
+import { useTaskStore } from "@/store/modules/tasks";
 import { ElMessage } from "element-plus";
-const taskMenuData = createTaskMenuMock();
-const taskItems = [
-  ...taskMenuData.shortcuts,
-  ...taskMenuData.sections.flatMap(section => section.items),
-  ...taskMenuData.archive
-];
-const taskSelection = computed(() =>
-  typeof route.query.task === "string" &&
-  taskItems.some(item => item.id === route.query.task)
-    ? route.query.task
-    : "all"
-);
+const tasks = useTaskStore();
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStoreHook();
@@ -62,8 +51,9 @@ watch(
     />
     <TaskMenu
       v-if="route.path === '/welcome'"
-      :data="taskMenuData"
-      :active="taskSelection"
+      v-show="!tasks.collapsed"
+      :data="tasks.menu"
+      :active="tasks.currentItem(route.query.task).id"
       @select="router.push({ path: '/welcome', query: { task: $event } })"
       @action="
         (action, section) =>

@@ -92,3 +92,35 @@ Node 22.20.0 下执行 tsc --noEmit、vue-tsc --noEmit --skipLibCheck、vite bui
 ### 管理后台图标状态修复（2026-12-16）
 
 原代码默认态使用有色 span 与 mask-image，激活态使用 img；用户截图显示默认态为实心色块。本轮改为同一个 Lucide SVG，消除遮罩依赖。Node 22.20.0 下 TypeScript 两项检查及 Vite 构建通过，修改组件的 Prettier、ESLint、Stylelint 检查通过。Playwright/Chrome 以管理员 Mock 登录，在 1440 × 784 下验证图标宽 18px、路径描边 1.75px、默认色 rgb(175, 193, 255)、激活色 rgb(35, 114, 247)，以及切回学习任务恢复默认色，无页面异常。截图：[默认态](ui/task-menu/admin-icon-default-1440x784.png)、[激活态](ui/task-menu/admin-icon-active-1440x784.png)。未改变其他图标、权限或路由逻辑；未重新进行 Figma 像素对比。
+
+### 二级菜单折叠动画（2026-12-16）
+
+Node 22.20.0 下 tsc --noEmit、vue-tsc --noEmit --skipLibCheck、vite build 通过，修改组件 ESLint、Stylelint 检查通过。Playwright/Chrome 以 1440 × 784 验证折叠过程中内容高度介于完整高度与零之间、收起后隐藏且带 inert、Enter 展开恢复，并回归菜单选中、刷新恢复和操作占位提示，无页面异常。[展开状态截图](ui/task-menu/task-menu-collapse-1440x784.png)。减少动态效果分支已实现，未单独进行浏览器验证；本轮未重新进行 Figma 像素对比。
+
+### 全局浅灰滚动条（2026-12-16）
+
+Node 22.20.0 下修改 SCSS 的 Prettier、Stylelint 与 Vite 构建通过。Playwright/Chrome 在 1440 × 784 视口验证二级菜单原生滚动条宽 6px、滑块 rgb(221, 223, 227) 与实际 scrollTop 变化；通过临时 DOM 样式探针验证 Element Plus 滑块同色、opacity 为 1，内部原生滚动条仍为 none。无页面异常。[侧栏滚动截图](ui/task-menu/scrollbar-sidebar.png)。本轮仅样式改动，未重跑类型检查；Firefox、Safari 未实机验证，保留原有暗色 pure-scrollbar 专用覆盖。
+
+### 移除任务摘要入口
+
+2026-12-17，Node 22.20.0 下运行 `pnpm typecheck`、`pnpm build`、`pnpm exec eslint src/mocks/taskMenu.ts` 均通过。Playwright / Chrome 在 1440 × 784 下核对画板 1:61 的六项快捷菜单顺序。收集箱下方分割线上下各 7px，未留空行。旧链接 `/welcome?task=summary` 刷新后选中「所有」。收集箱、清单项、标签项、已完成和垃圾桶切换正常，可进入独立的 `/statistics` 路由并返回任务菜单。保留已有 Mock 数量及分组内容，未验收统计业务功能。[运行截图](ui/task-menu/task-menu-six-shortcuts.png)
+
+### 第三阶段任务列表
+
+2026-12-17，Node 22.20.0、pnpm 10.33.0。web 下执行 `pnpm typecheck`、`pnpm build`，以及变更 Vue/TS 的 ESLint、Prettier 和列表组件 Stylelint，均通过。Playwright 使用本地 Chrome 与 Mock 登录，基准视口 1440 × 784。
+
+- common 初始 3 条进行中、1 条已完成。检查选中 ID、悬停、复选框与菜单不误选、未完成子项确认与取消、完成后恢复 60% 和 25%、计数变化。四条移入垃圾桶后显示空态，确认图片为 SVG、宽 168px，并以两倍尺寸查看。空白输入不创建，Enter 新增切回列表。
+- 检查垃圾桶恢复已完成任务、永久删除取消和确认、日期与清单及标签视图新增、侧栏折叠和统计路由往返。1440 × 784 与 1024 × 650 长标题无页面横向溢出。
+- leader 账号额外展示本人获分配和他人公开两条示例。检查菜单项、Esc 和外侧点击关闭、只读禁用、分配给我筛选及勾选计数。以上浏览器用例通过，不覆盖服务端权限、正式存储或未开发详情。
+- 实测白色勾 12 × 12px，操作菜单位于 (720,185)，190 × 217px。删除弹窗居中，480 × 190px。与画板对比仅覆盖本阶段中栏和弹层，保留已有二级菜单、Lucide 业务图标和右侧占位，字体依赖系统回退。
+
+[空状态](ui/task-list/empty.png) · [普通列表](ui/task-list/normal.png) · [选中](ui/task-list/selected.png) · [操作菜单](ui/task-list/menu.png) · [删除确认](ui/task-list/delete.png)
+
+### 第四阶段任务详情
+
+2026-12-17，Node 22.20.0、pnpm 10.33.0、Playwright / Chrome。1440 × 784，浏览器时钟固定为演示日 16:00，便于核对画板中的 14:32 和 15:20。手工对比 02、03、45 的右栏，业务图标按项目规范用 Lucide，字体依赖系统回退。14 与 41 仅作参考。
+
+- [未选中](ui/task-detail/empty.png)、[进度记录](ui/task-detail/detail.png)、[任务评论](ui/task-detail/comments.png)。实测复选框 18px、白色勾 12px，Tabs 高 28px，切换前后两个标签边界相同，指示线 56 × 2px，评论输入框宽 363px、按钮宽 80px。
+- common 账号验证 60% → 80% → 100% → 80%，核对主任务勾选、列表百分比、详情、清单与归档数量。验证主任务完成及恢复、自动模式禁止手动改写。另一任务手动记录 75% 及备注，增删改子项后覆盖 0%、33%、67%、50%、100%，最后删除已完成子项保留 100%。改名与进度未变的操作不新增历史。
+- 验证空白评论被拦截，正常评论可发布，切换任务后评论与草稿隔离。长评论仅详情滚动，页面高度保持 784px。切换任务滚动位置重置，筛选和删除清除无效选中。leader 验证其他组内公开任务不可改进度、可评论，本人分配任务可打开行内记录。
+- 上述浏览器用例通过。web 下执行 pnpm typecheck、pnpm build 及本阶段 Vue/TS 文件的 ESLint、Prettier 和 Vue 文件的 Stylelint。未验证后端、持久化和完整协作流程。

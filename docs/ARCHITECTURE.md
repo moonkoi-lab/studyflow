@@ -37,7 +37,7 @@ flowchart LR
 
 `layout/components/primary-navigation/index.vue` 为 Element Plus 导航组件，通过 items、user、activePath 接收数据，发出 navigate、refresh、logout 事件。`Workspace.vue` 复用现有用户 Pinia Store 与 Vue Router，将菜单权限、当前路由、头像和登出连接起来；不新建认证 Store 或请求客户端。
 
-`navigation.ts` 是菜单顺序、路由及角色限制的单一配置来源，`router/modules/home.ts` 从它生成静态占位路由。原 Layout 只为 `meta.primaryNavigation` 路由启用导航外壳，其他模板路由仍保留原布局。`navigation-placeholder/index.vue` 为复用占位内容，未建立二级菜单或业务实现。
+`navigation.ts` 是菜单顺序、路由及角色限制的单一配置来源，`router/modules/home.ts` 从它生成静态路由。原 Layout 只为 `meta.primaryNavigation` 路由启用导航外壳，其他模板路由仍保留原布局。`navigation-placeholder/index.vue` 供未开发页面复用，学习任务路由加载 views/welcome/index.vue。
 
 管理员入口与 `/admin` 路由共用 roles 配置。原认证守卫的拒绝分支改为 `return next('/access-denied')` 对应的对象形式，使用现有静态 403 路由并结束当前分支，避免首次导航尚未加载动态 403 或重复 next。后端授权仍未实现。
 
@@ -67,4 +67,8 @@ Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plu
 
 真实后端、数据库、API 契约、服务端授权和生产部署均未落地。当前静态风险（生产 Mock、刷新失败队列、版本配置）见 [TASKS](../TASKS.md)。下一阶段先形成可审查设计，再分模块实现。
 
-二级 TaskMenu 通过 props 接收展示类型，Workspace 注入 src/mocks/taskMenu.ts。选择保存在 /welcome 的 task 查询参数，刷新仍可恢复；非法值回退“所有”。组件发出 select/action 事件，不直接引用 Mock，不定义后端路径。未来通过替换数据提供层接入已确认的接口。
+二级 TaskMenu 通过 props 接收展示类型，Workspace 从 useTaskStore 取得菜单和计数。选择保存在 /welcome 的 task 查询参数，刷新仍可恢复；非法值回退“所有”。组件发出 select/action 事件，不直接引用 Mock，不定义后端路径。未来通过替换数据提供层接入已确认的接口。
+
+任务列表和二级菜单共用 src/store/modules/tasks.ts 的 Pinia 状态。src/mocks/tasks.ts 组合任务和 taskMenu.ts 的清单、标签与菜单元数据。src/store/taskModel.ts 集中处理筛选、权限与进度。页面通过 Store 读取、修改任务，selectedId 供详情使用，URL 的 task 参数只标识视图。刷新和账号切换会重置示例，未来由数据访问层换接真实接口。
+
+右侧 TaskDetail 从当前筛选集合按 selectedId 获取同一任务引用。切换任务按 ID 重建详情，重置临时编辑、评论草稿与滚动位置。子项使用稳定 ID、标题和完成标记。任务 Store 统一处理写入与历史，主任务完成快照只保留未完成子项 ID 及手动进度，避免恢复时覆盖改名。列表、计数、详情和后续统计共用 taskModel 的 progress 与 taskStatus。评论与进度历史保存在对应任务内，仅内存演示。

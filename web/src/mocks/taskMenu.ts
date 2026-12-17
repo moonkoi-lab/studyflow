@@ -3,18 +3,16 @@ import type { TaskMenuData } from "@/components/TaskMenu/types";
 export function createTaskMenuMock(): TaskMenuData {
   return {
     shortcuts: [
-      ["all", "所有", "folder", 24],
-      ["today", "今天", "calendar", 5],
-      ["tomorrow", "明天", "sunrise", 3],
-      ["week", "最近7天", "calendar", 12],
-      ["assigned", "分配给我", "user", 4],
-      ["inbox", "收集箱", "folder", 2],
-      ["summary", "摘要", "tickets", 0]
-    ].map(([id, title, icon, count]) => ({
+      ["all", "所有", "folder"],
+      ["today", "今天", "calendar"],
+      ["tomorrow", "明天", "sunrise"],
+      ["week", "最近7天", "calendar"],
+      ["assigned", "分配给我", "user"],
+      ["inbox", "收集箱", "folder"]
+    ].map(([id, title, icon]) => ({
       id: String(id),
       title: String(title),
-      icon: String(icon),
-      count: Number(count)
+      icon: String(icon)
     })),
     sections: [
       {
@@ -26,21 +24,18 @@ export function createTaskMenuMock(): TaskMenuData {
             id: "list-english",
             title: "英语二备考",
             icon: "folder",
-            count: 12,
             color: "#2372F7"
           },
           {
             id: "list-java",
             title: "Java 后端学习",
             icon: "folder",
-            count: 8,
             color: "#FFB800"
           },
           {
             id: "list-paper",
             title: "学位论文",
             icon: "folder",
-            count: 4,
             color: "#27916B"
           }
         ]
@@ -56,15 +51,15 @@ export function createTaskMenuMock(): TaskMenuData {
         title: "标签",
         description: "使用标签快速组织不同类型的学习任务",
         items: [
-          { id: "tag-english", title: "# 英语", count: 10 },
-          { id: "tag-course", title: "# 课程", count: 8 },
-          { id: "tag-paper", title: "# 论文", count: 5 }
+          { id: "tag-english", title: "# 英语" },
+          { id: "tag-course", title: "# 课程" },
+          { id: "tag-paper", title: "# 论文" }
         ]
       }
     ],
     archive: [
-      { id: "completed", title: "已完成", icon: "finished", count: 16 },
-      { id: "trash", title: "垃圾桶", icon: "delete", count: 2 }
+      { id: "completed", title: "已完成", icon: "finished" },
+      { id: "trash", title: "垃圾桶", icon: "delete" }
     ]
   };
 }

@@ -1,0 +1,44 @@
+/* 原生滚动区域与 Element Plus 共用颜色，不改变 overflow 或滚动行为。 */
+:root {
+  --studyflow-scrollbar-thumb: #dddfe3;
+  --studyflow-scrollbar-thumb-hover: #c4c8cf;
+}
+
+* {
+  scrollbar-color: var(--studyflow-scrollbar-thumb) transparent;
+  scrollbar-width: thin;
+}
+
+/* Chromium / Safari 使用伪元素，以支持 6px 尺寸及 hover 状态。 */
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: auto;
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--studyflow-scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--studyflow-scrollbar-thumb-hover);
+  }
+}
+
+:root .el-scrollbar {
+  --el-scrollbar-bg-color: var(--studyflow-scrollbar-thumb);
+  --el-scrollbar-hover-bg-color: var(--studyflow-scrollbar-thumb-hover);
+  --el-scrollbar-opacity: 1;
+  --el-scrollbar-hover-opacity: 1;
+}

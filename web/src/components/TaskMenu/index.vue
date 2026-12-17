@@ -58,14 +58,22 @@ const collapsed = ref<Record<string, boolean>>({});
           >
         </template>
       </header>
-      <div v-show="!collapsed[section.id]" :id="`task-section-${section.id}`">
-        <MenuItems
-          v-if="section.items.length"
-          :items="section.items"
-          :active="active"
-          @select="emit('select', $event)"
-        />
-        <p v-else class="description">{{ section.description }}</p>
+      <div
+        :id="`task-section-${section.id}`"
+        class="section-content"
+        :class="{ 'is-collapsed': collapsed[section.id] }"
+        :inert="!!collapsed[section.id]"
+        :aria-hidden="!!collapsed[section.id]"
+      >
+        <div class="section-content__inner">
+          <MenuItems
+            v-if="section.items.length"
+            :items="section.items"
+            :active="active"
+            @select="emit('select', $event)"
+          />
+          <p v-else class="description">{{ section.description }}</p>
+        </div>
       </div>
     </section>
     <div class="divider" />
@@ -89,6 +97,13 @@ const collapsed = ref<Record<string, boolean>>({});
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
   background: #f5f6fb;
 
+  @media (prefers-reduced-motion: reduce) {
+    .section-content,
+    .section-chevron {
+      transition: none;
+    }
+  }
+
   .divider {
     flex-shrink: 0;
     height: 1px;
@@ -98,7 +113,31 @@ const collapsed = ref<Record<string, boolean>>({});
   .task-section {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+  }
+
+  .section-content {
+    display: grid;
+    visibility: visible;
+    grid-template-rows: 1fr;
+    margin-top: 7px;
+    opacity: 1;
+    transition:
+      grid-template-rows 200ms ease,
+      margin-top 200ms ease,
+      opacity 200ms ease,
+      visibility 200ms;
+
+    &.is-collapsed {
+      visibility: hidden;
+      grid-template-rows: 0fr;
+      margin-top: 0;
+      opacity: 0;
+    }
+
+    &__inner {
+      min-height: 0;
+      overflow: hidden;
+    }
   }
 
   header {
@@ -126,6 +165,7 @@ const collapsed = ref<Record<string, boolean>>({});
     margin-right: 2px;
     color: currentcolor;
     stroke-width: 1.75;
+    transition: transform 200ms ease;
 
     &.is-expanded {
       transform: rotate(90deg);

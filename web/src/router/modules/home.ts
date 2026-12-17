@@ -19,7 +19,10 @@ export default {
     ...primaryNavigationItems.map(item => ({
       path: item.path,
       name: item.name,
-      component: Placeholder,
+      component:
+        item.id === "tasks"
+          ? () => import("@/views/welcome/index.vue")
+          : Placeholder,
       meta: {
         title: item.title,
         roles: item.roles,

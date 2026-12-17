@@ -1,0 +1,136 @@
+import dayjs from "dayjs";
+
+export interface Subtask {
+  id: string;
+  title: string;
+  done: boolean;
+}
+export interface ProgressRecord {
+  at: number;
+  from: number;
+  to: number;
+  note?: string;
+}
+export interface TaskComment {
+  at: number;
+  name: string;
+  avatar: string;
+  content: string;
+}
+export interface Task {
+  id: string;
+  title: string;
+  listId: string;
+  tags: string[];
+  due?: string;
+  group?: { name: string; assignedToMe: boolean };
+  // 有子项时只用子项计算进度，否则使用手动百分比。
+  time?: string;
+  description?: string;
+  history: ProgressRecord[];
+  comments: TaskComment[];
+  steps: Subtask[];
+  manual: number;
+  beforeCompletion?: { unfinished: string[]; manual: number };
+  trashed?: boolean;
+}
+
+export function progress(task: Task) {
+  const { steps, manual } = task;
+  if (!steps.length) return Math.min(100, Math.max(0, Math.round(manual)));
+  const done = steps.filter(step => step.done).length;
+  if (!done) return 0;
+  if (done === steps.length) return 100;
+  // 即使子项很多，部分完成也不应被取整成未开始或已完成。
+  return Math.min(99, Math.max(1, Math.round((done / steps.length) * 100)));
+}
+
+export function taskStatus(task: Task) {
+  const value = progress(task);
+  return value === 0 ? "未开始" : value === 100 ? "已完成" : "进行中";
+}
+
+export function dateLabel(date: string, today: string) {
+  if (date === today) return "今天";
+  if (dayjs(today).add(1, "day").isSame(date, "day")) return "明天";
+  return dayjs(date).format("M月D日");
+}
+
+export function activityTime(at: number) {
+  const date = dayjs(at);
+  return date.format(
+    date.isSame(dayjs(), "day") ? "今天 HH:mm" : "M月D日 HH:mm"
+  );
+}
+
+export function matches(task: Task, view: string, today: string) {
+  if (task.trashed) return view === "trash";
+  switch (view) {
+    case "all":
+      return true;
+    case "completed":
+      return progress(task) === 100;
+    case "assigned":
+      return !!task.group?.assignedToMe;
+    case "today":
+      return task.due === today;
+    case "tomorrow":
+      return task.due === dayjs(today).add(1, "day").format("YYYY-MM-DD");
+    case "week":
+      return (
+        !!task.due &&
+        task.due >= today &&
+        task.due < dayjs(today).add(7, "day").format("YYYY-MM-DD")
+      );
+    default:
+      return task.listId === view || task.tags.includes(view);
+  }
+}
+
+export const actionLabels = {
+  view: "查看任务",
+  edit: "编辑任务",
+  date: "设置日期",
+  move: "移动至清单",
+  tags: "设置标签",
+  remove: "删除任务",
+  reopen: "恢复未完成",
+  update: "更新进度",
+  restore: "恢复任务",
+  purge: "永久删除"
+};
+export type TaskAction = keyof typeof actionLabels;
+
+export function actionsFor(task: Task): TaskAction[] {
+  if (task.group)
+    return task.group.assignedToMe ? ["view", "update"] : ["view"];
+  if (task.trashed) return ["restore", "purge"];
+  return progress(task) === 100
+    ? ["view", "reopen", "remove"]
+    : ["view", "edit", "date", "move", "tags", "remove"];
+}
+
+export function canToggle(task: Task) {
+  return !task.trashed && (!task.group || task.group.assignedToMe);
+}
+
+export function toggleCompletion(task: Task) {
+  if (!canToggle(task)) return;
+  if (progress(task) < 100) {
+    task.beforeCompletion = {
+      unfinished: task.steps.filter(s => !s.done).map(s => s.id),
+      manual: task.manual
+    };
+    if (task.steps.length) task.steps.forEach(step => (step.done = true));
+    else task.manual = 100;
+  } else {
+    const previous = task.beforeCompletion;
+    if (task.steps.length) {
+      const unfinished = new Set(
+        previous?.unfinished ?? [task.steps[task.steps.length - 1].id]
+      );
+      task.steps.forEach(step => (step.done = !unfinished.has(step.id)));
+    } else task.manual = previous?.manual ?? 0;
+    delete task.beforeCompletion;
+  }
+}
