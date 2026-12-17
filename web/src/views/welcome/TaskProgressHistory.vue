@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { activityTime, type ProgressRecord } from "@/store/taskModel";
-defineProps<{ records: ProgressRecord[] }>();
+defineProps<{ records: ProgressRecord[]; initialNote?: string }>();
 </script>
 <template>
   <div class="history">
@@ -9,6 +9,7 @@ defineProps<{ records: ProgressRecord[] }>();
       <p>{{ activityTime(entry.at) }} · {{ entry.from }}% → {{ entry.to }}%</p>
       <p v-if="entry.note" class="note">{{ entry.note }}</p>
     </div>
+    <p v-if="initialNote" class="note">初始进度说明 · {{ initialNote }}</p>
   </div>
 </template>
 <style scoped lang="scss">

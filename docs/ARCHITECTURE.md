@@ -72,3 +72,5 @@ Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plu
 任务列表和二级菜单共用 src/store/modules/tasks.ts 的 Pinia 状态。src/mocks/tasks.ts 组合任务和 taskMenu.ts 的清单、标签与菜单元数据。src/store/taskModel.ts 集中处理筛选、权限与进度。页面通过 Store 读取、修改任务，selectedId 供详情使用，URL 的 task 参数只标识视图。刷新和账号切换会重置示例，未来由数据访问层换接真实接口。
 
 右侧 TaskDetail 从当前筛选集合按 selectedId 获取同一任务引用。切换任务按 ID 重建详情，重置临时编辑、评论草稿与滚动位置。子项使用稳定 ID、标题和完成标记。任务 Store 统一处理写入与历史，主任务完成快照只保留未完成子项 ID 及手动进度，避免恢复时覆盖改名。列表、计数、详情和后续统计共用 taskModel 的 progress 与 taskStatus。评论与进度历史保存在对应任务内，仅内存演示。
+
+TaskDialog 复用弹窗布局和提交锁。TaskFormDialog 通过任务 Store 的 draftFor 复制标签和子项，和快捷新增共用 saveTask。类别选项来自任务 Mock，清单、标签来自原菜单，新增标签仅在保存时写入。TaskProgressDialog 调用 record，进度变动沿用 changeProgress。弹窗只维护临时草稿，不复制任务集合。

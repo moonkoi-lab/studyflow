@@ -18,6 +18,7 @@ import {
 } from "@/store/taskModel";
 import TaskDetail from "./TaskDetail.vue";
 import TaskList from "./TaskList.vue";
+import TaskFormDialog from "./TaskFormDialog.vue";
 import TaskConfirm from "./TaskConfirm.vue";
 
 defineOptions({ name: "Welcome" });
@@ -37,10 +38,12 @@ const destination = computed(() =>
   view.value.id.startsWith("list-") ? view.value.title : "收集箱"
 );
 const draft = ref("");
+const formDialog = ref<{ task?: Task }>();
 const pending = ref<{ task: Task; kind: "complete" | "remove" | "purge" }>();
 watch(
   () => view.value.id,
   () => {
+    formDialog.value = undefined;
     draft.value = "";
     pending.value = undefined;
   }
@@ -68,6 +71,12 @@ function toggle(task: Task) {
 function command(task: Task, action: TaskAction) {
   if (!actionsFor(task).includes(action)) return;
   switch (action) {
+    case "edit":
+    case "date":
+    case "move":
+    case "tags":
+      formDialog.value = { task };
+      break;
     case "remove":
     case "purge":
       pending.value = { task, kind: action };
@@ -128,7 +137,14 @@ function confirm() {
         :placeholder="'添加学习任务至“' + destination + '”'"
         @keydown.enter="add"
       >
-        <template #prefix><Plus aria-hidden="true" /></template>
+        <template #prefix
+          ><el-button
+            link
+            aria-label="新建学习任务"
+            title="新建学习任务"
+            @click.stop="formDialog = {}"
+            ><Plus aria-hidden="true" /></el-button
+        ></template>
       </el-input>
       <TaskList
         :tasks="visible"
@@ -143,6 +159,14 @@ function confirm() {
       />
     </section>
     <TaskDetail ref="detail" :key="selected?.id" :task="selected" />
+    <TaskFormDialog
+      v-if="formDialog"
+      :task="formDialog.task"
+      :view="view.id"
+      :initial-title="draft"
+      @created="draft = ''"
+      @close="formDialog = undefined"
+    />
     <TaskConfirm
       v-if="pending"
       :task="pending.task"
@@ -222,6 +246,14 @@ function confirm() {
 
   flex: none;
   height: 36px;
+
+  :deep(.el-input__prefix) {
+    pointer-events: auto;
+  }
+
+  .el-button {
+    padding: 0;
+  }
 
   :deep(.el-input__wrapper) {
     padding: 0 12px;

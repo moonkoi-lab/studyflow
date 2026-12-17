@@ -51,7 +51,9 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
       />
       <el-tabs v-model="tab">
         <el-tab-pane label="进度记录" name="history"
-          ><TaskProgressHistory :records="task.history"
+          ><TaskProgressHistory
+            :records="task.history"
+            :initial-note="task.progressNote"
         /></el-tab-pane>
         <el-tab-pane label="任务评论" name="comments"
           ><TaskComments :task="task"

@@ -11,6 +11,7 @@ import {
   progress,
   toggleCompletion,
   type Task,
+  type TaskDraft,
   type TaskAction
 } from "../taskModel";
 
@@ -63,27 +64,90 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   function filtered(view: string) {
     return tasks.value.filter(task => matches(task, view, today.value));
   }
-  function add(title: string, view: string) {
-    if (!title.trim() || ["trash", "completed", "assigned"].includes(view))
-      return;
+  const categories = computed(() => snapshot.value.categories);
+  const lists = computed(
+    () => snapshot.value.menu.sections.find(s => s.id === "lists")!.items
+  );
+  const tags = computed(
+    () => snapshot.value.menu.sections.find(s => s.id === "tags")!.items
+  );
+  const tagName = (title: string) =>
+    title
+      .trim()
+      .replace(/^#+\s*/, "")
+      .trim();
+  function draftFor(view: string, task?: Task): TaskDraft {
     const due = ["today", "tomorrow", "week"].includes(view)
-      ? dayjs()
+      ? dayjs(today.value)
           .add(view === "tomorrow" ? 1 : 0, "day")
           .format("YYYY-MM-DD")
-      : undefined;
-    const task: Task = {
-      id: crypto.randomUUID(),
-      title: title.trim(),
-      listId: view.startsWith("list-") ? view : "inbox",
-      tags: view.startsWith("tag-") ? [view] : [],
-      due,
-      history: [],
-      comments: [],
-      steps: [],
-      manual: 0
+      : "";
+    const ids = task?.tags ?? (view.startsWith("tag-") ? [view] : []);
+    return {
+      title: task?.title ?? "",
+      description: task?.description ?? "",
+      categoryId: task?.categoryId ?? "",
+      listId: task?.listId ?? (view.startsWith("list-") ? view : ""),
+      due: task ? (task.due ?? "") : due,
+      time: task?.time ?? "",
+      tagNames: ids.map(id => tagName(currentItem(id).title)),
+      steps: task?.steps.map(step => ({ ...step })) ?? []
     };
-    tasks.value.unshift(task);
-    selectedId.value = task.id;
+  }
+
+  // 仅在提交成功时把草稿中的新标签加入个人菜单。
+  function resolveTags(names: string[]) {
+    return [...new Set(names.map(tagName).filter(Boolean))].map(name => {
+      const existing = tags.value.find(tag => tagName(tag.title) === name);
+      if (existing) return existing.id;
+      const id = "tag-" + crypto.randomUUID();
+      tags.value.push({ id, title: "# " + name });
+      return id;
+    });
+  }
+  function saveTask(draft: TaskDraft, view: string, id?: string) {
+    const original = tasks.value.find(t => t.id === id);
+    if (id && (!original || !actionsFor(original).includes("edit")))
+      return false;
+    if (!id && ["trash", "completed", "assigned"].includes(view)) return false;
+    if (
+      !draft.title.trim() ||
+      draft.steps.some(step => !step.title.trim()) ||
+      draft.tagNames.some(name => !tagName(name))
+    )
+      return false;
+    const fields = {
+      title: draft.title.trim(),
+      description: draft.description.trim(),
+      categoryId: draft.categoryId || undefined,
+      listId: draft.listId || "inbox",
+      due: draft.due || undefined,
+      time: (draft.due && draft.time) || undefined,
+      tags: resolveTags(draft.tagNames),
+      steps: draft.steps.map(step => ({ ...step, title: step.title.trim() }))
+    };
+    if (original) {
+      changeProgress(original.id, task => {
+        if (task.steps.length && !fields.steps.length)
+          task.manual = progress(task);
+        Object.assign(task, fields);
+      });
+      selectedId.value = original.id;
+    } else {
+      const task: Task = {
+        ...fields,
+        id: crypto.randomUUID(),
+        history: [],
+        comments: [],
+        manual: 0
+      };
+      tasks.value.unshift(task);
+      selectedId.value = task.id;
+    }
+    return true;
+  }
+  function add(title: string, view: string) {
+    return saveTask({ ...draftFor(view), title }, view);
   }
   function apply(id: string, action: TaskAction) {
     const task = tasks.value.find(t => t.id === id);
@@ -117,24 +181,34 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     const from = progress(task);
     change(task);
     const to = progress(task);
-    if (from !== to)
+    if (from !== to) {
       task.history.unshift({ at: Date.now(), from, to, note: note?.trim() });
+    }
   }
   function toggle(id: string) {
     changeProgress(id, toggleCompletion);
   }
   function record(id: string, value: number, note: string) {
+    const target = tasks.value.find(t => t.id === id);
+    if (
+      !target ||
+      !canToggle(target) ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > 100
+    )
+      return false;
+    if (value === progress(target)) {
+      // 仅修改本次进度的说明，不制造相同百分比的变更记录。
+      const latest = target.history[0];
+      if (latest && latest.to === value) latest.note = note.trim();
+      else target.progressNote = note.trim();
+      return true;
+    }
+    if (target.steps.length) return false;
     changeProgress(
       id,
       task => {
-        if (
-          task.steps.length ||
-          !Number.isInteger(value) ||
-          value < 0 ||
-          value > 100 ||
-          task.manual === value
-        )
-          return;
         if (value === 100) toggleCompletion(task);
         else {
           task.manual = value;
@@ -143,6 +217,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       },
       note
     );
+    return true;
   }
   function saveStep(id: string, title: string, stepId?: string) {
     if (!title.trim()) return;
@@ -192,6 +267,12 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     currentItem,
     listName,
     filtered,
+    categories,
+    lists,
+    tags,
+    tagName,
+    draftFor,
+    saveTask,
     add,
     apply,
     toggle,

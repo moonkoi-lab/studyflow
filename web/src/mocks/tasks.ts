@@ -6,9 +6,15 @@ export function createTaskSnapshot(username: string, today: string) {
   // 避免演示时间晚于用户实际操作。
   const sampleTime = (time: string) =>
     Math.min(Date.now() - 60000, new Date(today + "T" + time).getTime());
+  const categories = [
+    { id: "language", title: "语言学习" },
+    { id: "coding", title: "编程学习" },
+    { id: "thesis", title: "毕业设计" }
+  ];
   const tasks: Task[] = [
     {
       id: "lesson",
+      categoryId: "language",
       title: "新概念英语 Lesson 35",
       listId: "list-english",
       tags: ["tag-english", "tag-course"],
@@ -39,6 +45,7 @@ export function createTaskSnapshot(username: string, today: string) {
     },
     {
       id: "spring",
+      categoryId: "coding",
       description: "学习 Spring Boot 项目结构与基础配置",
       time: "20:00",
       title: "Spring Boot 基础学习",
@@ -52,6 +59,7 @@ export function createTaskSnapshot(username: string, today: string) {
     },
     {
       id: "paper",
+      categoryId: "thesis",
       description: "梳理系统模块与整体架构",
       title: "毕业设计总体架构",
       listId: "list-paper",
@@ -64,6 +72,7 @@ export function createTaskSnapshot(username: string, today: string) {
     },
     {
       id: "words",
+      categoryId: "language",
       description: "复习本周学习的英语二词汇",
       title: "复习英语二词汇",
       listId: "list-english",
@@ -102,5 +111,5 @@ export function createTaskSnapshot(username: string, today: string) {
         manual: 0
       }
     );
-  return { tasks, menu: createTaskMenuMock() };
+  return { tasks, categories, menu: createTaskMenuMock() };
 }

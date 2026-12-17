@@ -20,6 +20,7 @@ export interface TaskComment {
 export interface Task {
   id: string;
   title: string;
+  categoryId?: string;
   listId: string;
   tags: string[];
   due?: string;
@@ -27,6 +28,7 @@ export interface Task {
   // 有子项时只用子项计算进度，否则使用手动百分比。
   time?: string;
   description?: string;
+  progressNote?: string;
   history: ProgressRecord[];
   comments: TaskComment[];
   steps: Subtask[];
@@ -35,7 +37,18 @@ export interface Task {
   trashed?: boolean;
 }
 
-export function progress(task: Task) {
+export interface TaskDraft {
+  title: string;
+  description: string;
+  categoryId: string;
+  listId: string;
+  due: string;
+  time: string;
+  tagNames: string[];
+  steps: Subtask[];
+}
+
+export function progress(task: Pick<Task, "steps" | "manual">) {
   const { steps, manual } = task;
   if (!steps.length) return Math.min(100, Math.max(0, Math.round(manual)));
   const done = steps.filter(step => step.done).length;
