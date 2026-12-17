@@ -4,6 +4,7 @@ export interface TaskMenuItem {
   icon?: string;
   count?: number;
   color?: string;
+  created?: string;
 }
 export interface TaskMenuSection {
   id: string;
@@ -16,3 +17,5 @@ export interface TaskMenuData {
   sections: TaskMenuSection[];
   archive: TaskMenuItem[];
 }
+
+export type CollectionKind = "lists" | "tags";

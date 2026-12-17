@@ -1,11 +1,14 @@
-import { computed, ref, watch } from "vue";
+import { computed, ref, watch, onScopeDispose } from "vue";
 import { defineStore } from "pinia";
+import { useEventListener } from "@vueuse/core";
 import dayjs from "dayjs";
 import { useUserStore } from "./user";
 import { createTaskSnapshot } from "@/mocks/tasks";
-import type { TaskMenuItem } from "@/components/TaskMenu/types";
+import type { TaskMenuItem, CollectionKind } from "@/components/TaskMenu/types";
 import {
   actionsFor,
+  localDate,
+  byDeadline,
   canToggle,
   matches,
   progress,
@@ -18,6 +21,21 @@ import {
 export const useTaskStore = defineStore("studyflow-tasks", () => {
   const user = useUserStore();
   const today = ref(dayjs().format("YYYY-MM-DD"));
+  // 在本地午夜切换，休眠或切回标签页时重新校时。
+  let midnight: number;
+  function refreshDay() {
+    const now = dayjs();
+    today.value = now.format("YYYY-MM-DD");
+    window.clearTimeout(midnight);
+    midnight = window.setTimeout(
+      refreshDay,
+      now.add(1, "day").startOf("day").diff(now) + 50
+    );
+  }
+  refreshDay();
+  onScopeDispose(() => window.clearTimeout(midnight));
+  useEventListener(window, "focus", refreshDay);
+  useEventListener(document, "visibilitychange", refreshDay);
   const snapshot = ref(createTaskSnapshot(user.username, today.value));
   const collapsed = ref(false);
   const selectedId = ref<string>();
@@ -62,7 +80,8 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     return task.group?.name ?? currentItem(task.listId).title;
   }
   function filtered(view: string) {
-    return tasks.value.filter(task => matches(task, view, today.value));
+    const result = tasks.value.filter(task => matches(task, view, today.value));
+    return view === "week" ? result.sort(byDeadline) : result;
   }
   const categories = computed(() => snapshot.value.categories);
   const lists = computed(
@@ -78,9 +97,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       .trim();
   function draftFor(view: string, task?: Task): TaskDraft {
     const due = ["today", "tomorrow", "week"].includes(view)
-      ? dayjs(today.value)
-          .add(view === "tomorrow" ? 1 : 0, "day")
-          .format("YYYY-MM-DD")
+      ? localDate(today.value, view === "tomorrow" ? 1 : 0)
       : "";
     const ids = task?.tags ?? (view.startsWith("tag-") ? [view] : []);
     return {
@@ -95,14 +112,68 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     };
   }
 
+  const collections = computed(() =>
+    [...lists.value, ...tags.value].map(item => ({
+      ...item,
+      kind: item.id.startsWith("list-")
+        ? ("lists" as const)
+        : ("tags" as const),
+      total: filtered(item.id).length
+    }))
+  );
+  function collectionItems(kind: CollectionKind) {
+    return kind === "lists" ? lists.value : tags.value;
+  }
+  function collectionName(kind: CollectionKind, raw: string) {
+    return kind === "tags" ? tagName(raw) : raw.trim();
+  }
+  function nameError(kind: CollectionKind, raw: string, id?: string) {
+    const name = collectionName(kind, raw);
+    if (!name) return "名称不能为空";
+    if (
+      collectionItems(kind).some(
+        item => item.id !== id && collectionName(kind, item.title) === name
+      )
+    )
+      return "名称已存在";
+    return "";
+  }
+  function saveCollection(kind: CollectionKind, raw: string, id?: string) {
+    if (nameError(kind, raw, id)) return;
+    const list = kind === "lists";
+    const items = collectionItems(kind);
+    const title = list ? raw.trim() : "# " + tagName(raw);
+    if (id) {
+      const item = items.find(item => item.id === id);
+      if (!item) return;
+      item.title = title;
+      return id;
+    }
+    const key = (list ? "list-" : "tag-") + crypto.randomUUID();
+    items.push({
+      id: key,
+      title,
+      created: today.value,
+      ...(list ? { icon: "folder", color: "#2372F7" } : {})
+    });
+    return key;
+  }
+  function deleteCollection(kind: CollectionKind, id: string) {
+    const items = collectionItems(kind);
+    const index = items.findIndex(item => item.id === id);
+    if (index < 0) return;
+    for (const task of tasks.value) {
+      if (task.group) continue;
+      if (kind === "tags") task.tags = task.tags.filter(tag => tag !== id);
+      else if (task.listId === id) task.listId = "inbox";
+    }
+    items.splice(index, 1);
+  }
   // 仅在提交成功时把草稿中的新标签加入个人菜单。
   function resolveTags(names: string[]) {
     return [...new Set(names.map(tagName).filter(Boolean))].map(name => {
       const existing = tags.value.find(tag => tagName(tag.title) === name);
-      if (existing) return existing.id;
-      const id = "tag-" + crypto.randomUUID();
-      tags.value.push({ id, title: "# " + name });
-      return id;
+      return existing?.id ?? saveCollection("tags", name)!;
     });
   }
   function saveTask(draft: TaskDraft, view: string, id?: string) {
@@ -160,6 +231,8 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         task.trashed = true;
         break;
       case "restore":
+        if (!lists.value.some(list => list.id === task.listId))
+          task.listId = "inbox";
         task.trashed = false;
         break;
       case "purge":
@@ -267,6 +340,11 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     currentItem,
     listName,
     filtered,
+    collections,
+    collectionName,
+    nameError,
+    saveCollection,
+    deleteCollection,
     categories,
     lists,
     tags,

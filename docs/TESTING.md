@@ -133,3 +133,15 @@ Node 22.20.0 下修改 SCSS 的 Prettier、Stylelint 与 Vite 构建通过。Pla
 - [编辑](ui/task-dialog/edit.png)。回显类别、说明、日期、时间和子项。取消后标题、子项及勾选不变。保存后清单、标签筛选和数量同步，子项从 50% 变为 0% 生成一条记录。修改说明保留评论与历史。新建标签可筛选，清除日期后移出明天并清除无效选中。
 - [自动进度](ui/task-dialog/automatic.png)、[手动进度](ui/task-dialog/manual.png)。自动百分比禁用，清空全部子项保留 60%。手动输入空值、空格、负数、小数、101、科学计数法均被拦截。25% 更新至 100% 后复选框、已完成计数与历史同步。两种模式只改备注均未增加记录。
 - 在 web 目录执行 pnpm typecheck、pnpm build 和改动文件的 ESLint、Stylelint、Prettier 检查通过。未验证后端持久化和跨端并发。
+
+## 第六阶段任务页面
+
+2026-12-17，Node.js 22.20.0、pnpm 10.33.0、本地 Vite、Playwright 与 Chrome，common 和 leader Mock 账号。截图 1440 × 784，浏览器日期模拟 2026-12-29。视觉依据见[任务表格和分类管理](DESIGN.md#任务表格和分类管理)。
+
+- [今天](ui/task-pages/today.png)、[明天](ui/task-pages/tomorrow.png)、[最近七天](ui/task-pages/week.png)、[操作菜单](ui/task-pages/menu.png)。核对表头起点 (308, 134)、首列宽 330px。新增继承日期并联动所有、今天和七天计数。修改截止日期后从今天转至明天，修改标签可从对应菜单找到任务，七天详情改进度后明天同步到 65%。另测 1120 × 700，表格内容与可视宽度均为 788px。
+- 跨年边界。12 月 29 日至 1 月 4 日含第六天，排除 1 月 5 日。模拟 1 月 1 日窗口重新聚焦后纳入 1 月 5 日。独立测试中 Playwright 时钟从 12 月 31 日 23:59 前进 62 秒，无刷新换日，leader 今日角标从 4 变为 1。
+- [分配给我](ui/task-pages/assigned.png)、[本人分配菜单](ui/task-pages/assigned-menu.png)、[收集箱](ui/task-pages/inbox.png)。本人可查看和更新至 75%，没有编辑和删除。组长在搜索打开他人公开任务仅能查看，无完成勾选和记录入口。收集箱 Enter 新增后移动至学位论文，核对双方数量和目标列表。
+- [已完成](ui/task-pages/completed.png)、[垃圾桶](ui/task-pages/trash.png)、[恢复菜单](ui/task-pages/trash-menu.png)、[永久删除](ui/task-pages/purge.png)。确认完成子项后撤销恢复至 60%，普通删除后从今天移除，复原可见原历史和评论。永久删除先取消再确认，角标分别保持和清零。
+- [搜索](ui/task-pages/search.png)、[六项组合](ui/task-pages/filtered.png)、[空结果](ui/task-pages/empty.png)。同时筛选关键词、类别、清单、状态、日期和标签，仅匹配 Lesson 35 个人任务。重置恢复 7 条未删除结果。搜索中小组权限一致。
+- [标签与学习清单](ui/task-pages/collections.png)。验证清单空白和重复名称拦截、清单和标签增改删、菜单同步。删除清单后普通任务进入收集箱，原垃圾桶任务恢复后进入收集箱。删除标签仍可查看原任务，详情已解除关联。
+- web 目录 pnpm typecheck、pnpm build、修改文件的 ESLint、Stylelint 和 Prettier 检查通过。数据直接从内存读取，未模拟网络延迟、后端异常、真实授权或统计模块。

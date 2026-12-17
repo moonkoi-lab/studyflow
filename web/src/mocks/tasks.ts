@@ -1,4 +1,4 @@
-import type { Task } from "@/store/taskModel";
+import { localDate, type Task } from "@/store/taskModel";
 import { createTaskMenuMock } from "./taskMenu";
 
 // 仅用于本地演示，组内任务的权限取决于分配关系。
@@ -64,7 +64,7 @@ export function createTaskSnapshot(username: string, today: string) {
       title: "毕业设计总体架构",
       listId: "list-paper",
       tags: ["tag-paper"],
-      due: today.slice(0, 4) + "-12-15",
+      due: localDate(today, 6),
       steps: [],
       history: [],
       comments: [],
@@ -77,13 +77,62 @@ export function createTaskSnapshot(username: string, today: string) {
       title: "复习英语二词汇",
       listId: "list-english",
       tags: ["tag-english"],
-      due: today,
+      due: localDate(today, -1),
       steps: [],
       history: [],
       comments: [],
       manual: 100
     }
   ];
+  tasks.push({
+    id: "reading",
+    categoryId: "language",
+    title: "英语二阅读训练",
+    listId: "list-english",
+    tags: ["tag-english"],
+    due: localDate(today, 1),
+    steps: [],
+    history: [],
+    comments: [],
+    manual: 0
+  });
+  tasks.push(
+    {
+      id: "materials",
+      title: "待整理的学习资料",
+      listId: "inbox",
+      tags: [],
+      steps: [],
+      history: [],
+      comments: [],
+      manual: 0
+    },
+    {
+      id: "assigned-reading",
+      title: "Lesson 35 课后练习",
+      group: { name: "英语学习小组", assignedToMe: true },
+      listId: "",
+      tags: [],
+      due: localDate(today, 7),
+      time: "19:00",
+      steps: [],
+      history: [],
+      comments: [],
+      manual: 60
+    }
+  );
+  tasks.push({
+    id: "old-plan",
+    title: "旧版学习计划",
+    listId: "list-paper",
+    tags: ["tag-paper"],
+    due: localDate(today, -2),
+    trashed: true,
+    steps: [],
+    history: [],
+    comments: [],
+    manual: 0
+  });
   if (username === "leader")
     tasks.push(
       {
@@ -111,5 +160,10 @@ export function createTaskSnapshot(username: string, today: string) {
         manual: 0
       }
     );
-  return { tasks, categories, menu: createTaskMenuMock() };
+  const menu = createTaskMenuMock();
+  for (const section of menu.sections) {
+    for (const item of section.items)
+      item.created = localDate(today, section.id === "lists" ? -16 : -15);
+  }
+  return { tasks, categories, menu };
 }

@@ -10,12 +10,19 @@ import Plus from "~icons/lucide/plus";
 import { useTaskStore } from "@/store/modules/tasks";
 import {
   actionsFor,
-  actionLabels,
+  emptyFilter,
+  passesFilter,
   canToggle,
   progress,
   type Task,
   type TaskAction
 } from "@/store/taskModel";
+import TaskCollections from "./TaskCollections.vue";
+import TaskBoard from "./TaskBoard.vue";
+import TaskFilter from "./TaskFilter.vue";
+import TaskTable from "./TaskTable.vue";
+import TaskProgressDialog from "./TaskProgressDialog.vue";
+import TaskCheckbox from "./TaskCheckbox.vue";
 import TaskDetail from "./TaskDetail.vue";
 import TaskList from "./TaskList.vue";
 import TaskFormDialog from "./TaskFormDialog.vue";
@@ -26,8 +33,33 @@ const detail = ref<InstanceType<typeof TaskDetail>>();
 const route = useRoute();
 const router = useRouter();
 const store = useTaskStore();
-const view = computed(() => store.currentItem(route.query.task));
-const visible = computed(() => store.filtered(view.value.id));
+const search = computed(() => route.path === "/search");
+const manage = computed(() => !search.value && route.query.task === "manage");
+const view = computed(() =>
+  manage.value
+    ? { id: "manage", title: "标签与学习清单" }
+    : search.value
+      ? { id: "search", title: "搜索任务" }
+      : store.currentItem(route.query.task)
+);
+const table = computed(() =>
+  [
+    "search",
+    "today",
+    "tomorrow",
+    "week",
+    "assigned",
+    "inbox",
+    "completed",
+    "trash"
+  ].includes(view.value.id)
+);
+const filter = ref(emptyFilter());
+const drawer = ref(false);
+const updating = ref<Task>();
+const visible = computed(() =>
+  store.filtered(view.value.id).filter(task => passesFilter(task, filter.value))
+);
 const selected = computed(() =>
   visible.value.find(t => t.id === store.selectedId)
 );
@@ -43,6 +75,9 @@ const pending = ref<{ task: Task; kind: "complete" | "remove" | "purge" }>();
 watch(
   () => view.value.id,
   () => {
+    filter.value = emptyFilter();
+    drawer.value = false;
+    updating.value = undefined;
     formDialog.value = undefined;
     draft.value = "";
     pending.value = undefined;
@@ -51,11 +86,18 @@ watch(
 watch(
   visible,
   tasks => {
-    if (!tasks.some(t => t.id === store.selectedId))
+    if (!tasks.some(t => t.id === store.selectedId)) {
       store.selectedId = undefined;
+      drawer.value = false;
+    }
   },
   { immediate: true }
 );
+function created() {
+  draft.value = "";
+  filter.value = emptyFilter();
+  if (!canAdd.value) router.push({ path: "/welcome", query: { task: "all" } });
+}
 function add(event: KeyboardEvent) {
   if (event.isComposing || event.repeat) return;
   if (!draft.value.trim()) return ElMessage.warning("请输入任务名称");
@@ -69,6 +111,11 @@ function toggle(task: Task) {
   else store.toggle(task.id);
 }
 function command(task: Task, action: TaskAction) {
+  if (action === "view" && table.value) {
+    store.selectedId = task.id;
+    drawer.value = true;
+    return;
+  }
   if (!actionsFor(task).includes(action)) return;
   switch (action) {
     case "edit":
@@ -83,15 +130,14 @@ function command(task: Task, action: TaskAction) {
       break;
     case "update":
       store.selectedId = task.id;
-      nextTick(() => detail.value?.openProgress());
+      if (table.value) updating.value = task;
+      else nextTick(() => detail.value?.openProgress());
       break;
     case "view":
     case "restore":
     case "reopen":
       store.apply(task.id, action);
       break;
-    default:
-      ElMessage.info(actionLabels[action] + "功能将在后续阶段开放");
   }
 }
 function confirm() {
@@ -103,7 +149,47 @@ function confirm() {
 }
 </script>
 <template>
-  <div class="tasks-page">
+  <TaskCollections v-if="manage" />
+  <TaskBoard
+    v-else-if="table"
+    :title="view.title"
+    :subtitle="search ? '按名称、类别、状态及标签查询' : '个人任务'"
+  >
+    <TaskFilter
+      :key="view.id"
+      v-model="filter"
+      :search="search"
+      :inbox="view.id === 'inbox'"
+      @create="formDialog = {}"
+      @quick="store.add($event, view.id)"
+    />
+    <TaskTable :tasks="visible" @command="command" />
+    <el-drawer
+      v-if="selected && drawer"
+      :model-value="true"
+      size="500px"
+      append-to-body
+      @close="drawer = false"
+    >
+      <template #header
+        ><div class="detail-heading">
+          <TaskCheckbox
+            v-if="canToggle(selected)"
+            label="切换任务完成状态"
+            :checked="progress(selected) === 100"
+            @toggle="toggle(selected)"
+          />任务详情
+        </div></template
+      >
+      <TaskDetail :key="selected.id" :task="selected" />
+    </el-drawer>
+    <TaskProgressDialog
+      v-if="updating"
+      :task="updating"
+      @close="updating = undefined"
+    />
+  </TaskBoard>
+  <div v-else class="tasks-page">
     <section class="tasks-panel" :aria-label="view.title + '任务列表'">
       <header>
         <el-button
@@ -159,24 +245,30 @@ function confirm() {
       />
     </section>
     <TaskDetail ref="detail" :key="selected?.id" :task="selected" />
-    <TaskFormDialog
-      v-if="formDialog"
-      :task="formDialog.task"
-      :view="view.id"
-      :initial-title="draft"
-      @created="draft = ''"
-      @close="formDialog = undefined"
-    />
-    <TaskConfirm
-      v-if="pending"
-      :task="pending.task"
-      :kind="pending.kind"
-      @cancel="pending = undefined"
-      @confirm="confirm"
-    />
   </div>
+  <TaskFormDialog
+    v-if="formDialog"
+    :task="formDialog.task"
+    :view="canAdd ? view.id : 'all'"
+    :initial-title="draft"
+    @created="created"
+    @close="formDialog = undefined"
+  />
+  <TaskConfirm
+    v-if="pending"
+    :task="pending.task"
+    :kind="pending.kind"
+    @cancel="pending = undefined"
+    @confirm="confirm"
+  />
 </template>
 <style scoped lang="scss">
+.detail-heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
 .tasks-page {
   display: grid;
   grid-template-columns: minmax(380px, 1fr) minmax(260px, 43.25%);

@@ -7,7 +7,7 @@ import { primaryNavigationItems, canAccessNavigation } from "./navigation";
 
 import TaskMenu from "@/components/TaskMenu/index.vue";
 import { useTaskStore } from "@/store/modules/tasks";
-import { ElMessage } from "element-plus";
+
 const tasks = useTaskStore();
 const route = useRoute();
 const router = useRouter();
@@ -50,14 +50,20 @@ watch(
       @logout="userStore.logOut()"
     />
     <TaskMenu
-      v-if="route.path === '/welcome'"
+      v-if="['/welcome', '/search'].includes(route.path)"
       v-show="!tasks.collapsed"
       :data="tasks.menu"
       :active="tasks.currentItem(route.query.task).id"
       @select="router.push({ path: '/welcome', query: { task: $event } })"
       @action="
         (action, section) =>
-          ElMessage.info(`${section}${action}功能将在后续阶段实现`)
+          router.push({
+            path: '/welcome',
+            query: {
+              task: 'manage',
+              create: action === 'new' ? section : undefined
+            }
+          })
       "
     />
     <main class="studyflow-workspace__content">

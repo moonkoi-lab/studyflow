@@ -63,9 +63,17 @@ export function taskStatus(task: Task) {
   return value === 0 ? "未开始" : value === 100 ? "已完成" : "进行中";
 }
 
+export function localDate(day: string, offset = 0) {
+  return dayjs(day).add(offset, "day").format("YYYY-MM-DD");
+}
+export function byDeadline(a: Task, b: Task) {
+  return ((a.due ?? "") + " " + (a.time ?? "24:00")).localeCompare(
+    (b.due ?? "") + " " + (b.time ?? "24:00")
+  );
+}
 export function dateLabel(date: string, today: string) {
   if (date === today) return "今天";
-  if (dayjs(today).add(1, "day").isSame(date, "day")) return "明天";
+  if (localDate(today, 1) === date) return "明天";
   return dayjs(date).format("M月D日");
 }
 
@@ -77,8 +85,9 @@ export function activityTime(at: number) {
 }
 
 export function matches(task: Task, view: string, today: string) {
-  if (task.trashed) return view === "trash";
+  if (task.trashed) return !task.group && view === "trash";
   switch (view) {
+    case "search":
     case "all":
       return true;
     case "completed":
@@ -88,13 +97,9 @@ export function matches(task: Task, view: string, today: string) {
     case "today":
       return task.due === today;
     case "tomorrow":
-      return task.due === dayjs(today).add(1, "day").format("YYYY-MM-DD");
+      return task.due === localDate(today, 1);
     case "week":
-      return (
-        !!task.due &&
-        task.due >= today &&
-        task.due < dayjs(today).add(7, "day").format("YYYY-MM-DD")
-      );
+      return !!task.due && task.due >= today && task.due <= localDate(today, 6);
     default:
       return task.listId === view || task.tags.includes(view);
   }
@@ -146,4 +151,27 @@ export function toggleCompletion(task: Task) {
     } else task.manual = previous?.manual ?? 0;
     delete task.beforeCompletion;
   }
+}
+
+export function emptyFilter() {
+  return {
+    keyword: "",
+    categoryId: "",
+    listId: "",
+    status: "",
+    tagId: "",
+    range: [] as string[] | null
+  };
+}
+export type TaskFilterValues = ReturnType<typeof emptyFilter>;
+export function passesFilter(task: Task, q: TaskFilterValues) {
+  return (
+    task.title.toLowerCase().includes(q.keyword.trim().toLowerCase()) &&
+    (!q.categoryId || q.categoryId === task.categoryId) &&
+    (!q.listId || q.listId === task.listId) &&
+    (!q.status || q.status === taskStatus(task)) &&
+    (!q.tagId || task.tags.includes(q.tagId)) &&
+    (!q.range?.length ||
+      (!!task.due && task.due >= q.range[0] && task.due <= q.range[1]))
+  );
 }

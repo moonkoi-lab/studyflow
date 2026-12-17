@@ -74,3 +74,5 @@ Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plu
 右侧 TaskDetail 从当前筛选集合按 selectedId 获取同一任务引用。切换任务按 ID 重建详情，重置临时编辑、评论草稿与滚动位置。子项使用稳定 ID、标题和完成标记。任务 Store 统一处理写入与历史，主任务完成快照只保留未完成子项 ID 及手动进度，避免恢复时覆盖改名。列表、计数、详情和后续统计共用 taskModel 的 progress 与 taskStatus。评论与进度历史保存在对应任务内，仅内存演示。
 
 TaskDialog 复用弹窗布局和提交锁。TaskFormDialog 通过任务 Store 的 draftFor 复制标签和子项，和快捷新增共用 saveTask。类别选项来自任务 Mock，清单、标签来自原菜单，新增标签仅在保存时写入。TaskProgressDialog 调用 record，进度变动沿用 changeProgress。弹窗只维护临时草稿，不复制任务集合。
+
+第六阶段沿用 /welcome 的 task 查询参数，manage 打开清单和标签管理。/search 使用原一级路由和同一任务页面。TaskBoard 负责表格布局，TaskFilter 维护临时条件，TaskTable 和 TaskCollections 展示派生结果。taskModel 的 matches、passesFilter、byDeadline 处理日期和筛选，Store 在本地午夜和窗口恢复时刷新日期。管理操作按 ID 维护原菜单及任务关联，所有查询共用账号快照。

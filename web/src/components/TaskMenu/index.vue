@@ -2,6 +2,8 @@
 import { ref } from "vue";
 import ChevronRight from "~icons/lucide/chevron-right";
 import MenuItems from "./MenuItems.vue";
+import Plus from "~icons/lucide/plus";
+import More from "~icons/lucide/ellipsis";
 import type { TaskMenuData } from "./types";
 defineProps<{ data: TaskMenuData; active: string }>();
 const emit = defineEmits<{
@@ -40,22 +42,15 @@ const collapsed = ref<Record<string, boolean>>({});
           <el-button
             text
             :aria-label="`新建${section.title}`"
-            @click="emit('action', '新建', section.title)"
-            >＋</el-button
-          >
-          <el-dropdown
-            trigger="click"
-            @command="emit('action', $event, section.title)"
-            ><el-button text :aria-label="`管理${section.title}`">···</el-button
-            ><template #dropdown
-              ><el-dropdown-menu
-                ><el-dropdown-item command="编辑">编辑</el-dropdown-item
-                ><el-dropdown-item command="删除"
-                  >删除</el-dropdown-item
-                ></el-dropdown-menu
-              ></template
-            ></el-dropdown
-          >
+            @click="emit('action', 'new', section.id)"
+            ><Plus class="collection-icon"
+          /></el-button>
+          <el-button
+            text
+            :aria-label="`管理${section.title}`"
+            @click="emit('action', 'manage', section.id)"
+            ><More class="collection-icon"
+          /></el-button>
         </template>
       </header>
       <div
@@ -85,6 +80,15 @@ const collapsed = ref<Record<string, boolean>>({});
   </nav>
 </template>
 <style scoped lang="scss">
+.collection-icon {
+  width: 16px;
+  height: 16px;
+
+  :deep(*) {
+    stroke-width: 1.75;
+  }
+}
+
 .task-menu {
   display: flex;
   flex: 0 0 236px;
