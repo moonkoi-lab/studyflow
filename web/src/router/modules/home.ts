@@ -19,7 +19,7 @@ export default {
     ...primaryNavigationItems.map(item => ({
       path: item.path,
       name: item.name,
-      component: ["tasks", "search"].includes(item.id)
+      component: ["tasks", "search", "calendar"].includes(item.id)
         ? () => import("@/views/welcome/index.vue")
         : Placeholder,
       meta: {

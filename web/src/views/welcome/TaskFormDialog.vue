@@ -12,10 +12,12 @@ const props = defineProps<{
   task?: Task;
   view: string;
   initialTitle?: string;
+  initialDue?: string;
 }>();
 const emit = defineEmits<{ close: []; created: [] }>();
 const store = useTaskStore();
 const draft = reactive(store.draftFor(props.view, props.task));
+if (!props.task && props.initialDue) draft.due = props.initialDue;
 if (!props.task) draft.title = props.initialTitle ?? "";
 const form = ref<FormInstance>();
 const expanded = ref(false);

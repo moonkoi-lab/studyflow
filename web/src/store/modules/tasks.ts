@@ -323,7 +323,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   }
   function comment(id: string, content: string) {
     const task = tasks.value.find(t => t.id === id);
-    if (!task || task.trashed || !content.trim()) return;
+    if (!task || !canToggle(task) || !content.trim()) return;
     task.comments.push({
       at: Date.now(),
       name: user.nickname || user.username,

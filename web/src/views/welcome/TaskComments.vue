@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
-import { activityTime, type Task } from "@/store/taskModel";
+import { activityTime, canToggle, type Task } from "@/store/taskModel";
 import { useTaskStore } from "@/store/modules/tasks";
 const props = defineProps<{ task: Task }>();
 const store = useTaskStore();
@@ -27,7 +27,7 @@ function onEnter(event: KeyboardEvent) {
         <p>{{ comment.content }}</p>
       </div>
     </article>
-    <div v-if="!task.trashed" class="composer">
+    <div v-if="canToggle(task)" class="composer">
       <el-input
         v-model="draft"
         aria-label="任务评论"

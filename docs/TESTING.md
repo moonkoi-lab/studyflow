@@ -145,3 +145,17 @@ Node 22.20.0 下修改 SCSS 的 Prettier、Stylelint 与 Vite 构建通过。Pla
 - [搜索](ui/task-pages/search.png)、[六项组合](ui/task-pages/filtered.png)、[空结果](ui/task-pages/empty.png)。同时筛选关键词、类别、清单、状态、日期和标签，仅匹配 Lesson 35 个人任务。重置恢复 7 条未删除结果。搜索中小组权限一致。
 - [标签与学习清单](ui/task-pages/collections.png)。验证清单空白和重复名称拦截、清单和标签增改删、菜单同步。删除清单后普通任务进入收集箱，原垃圾桶任务恢复后进入收集箱。删除标签仍可查看原任务，详情已解除关联。
 - web 目录 pnpm typecheck、pnpm build、修改文件的 ESLint、Stylelint 和 Prettier 检查通过。数据直接从内存读取，未模拟网络延迟、后端异常、真实授权或统计模块。
+
+## 第七阶段学习日历
+
+以下为已废弃旧版的历史证据，当前版本见本节末尾。
+
+2026-12-17，Chrome、Playwright、common Mock，1440 × 784。模拟 2026 年 12 月 10 日，验证[月历](ui/calendar/month.png)前后切月、返回今天、选中日期、[闰年空月](ui/calendar/leap.png)和六周月份内部滚动，页面高度保持 784px。日期区域从 (308, 178) 开始，五周高度 574px。
+
+指定日期预填、[同日第三项](ui/calendar/overflow.png)、[详情](ui/calendar/detail.png)、改名改期、勾选完成、删除、[从垃圾桶恢复](ui/calendar/restored.png)和所有任务回显通过。web 下 pnpm typecheck、pnpm build、相关 ESLint、Stylelint 通过。未测试真实服务端时区转换。
+
+### 新版日历与通用详情
+
+2026-12-17，Playwright Chrome，1440 × 784，模拟 12 月 17 日。验证[新版月历](ui/calendar/new-month.png)切月、今天、日期选择、预填新建、底部完成不打开详情及[同日三项](ui/calendar/new-overflow.png)。验证[通用详情](ui/calendar/dialog.png)子项勾选、[评论](ui/calendar/comments.png)、手动进度 25% 到 45%、改名改期及所有任务回显。
+
+今天、明天、最近七天、分配给我、收集箱、已完成、搜索均实测行点击与菜单查看。搜索条件保留，关闭前后表格滚动位置均为 232px。leader 查看[他人公开任务](ui/calendar/readonly.png)不能写进度或评论，本人分配任务可评论且菜单只有查看和更新进度。pnpm typecheck、pnpm build 和相关 ESLint、Stylelint 通过。

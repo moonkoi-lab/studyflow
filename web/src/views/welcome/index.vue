@@ -17,12 +17,14 @@ import {
   type Task,
   type TaskAction
 } from "@/store/taskModel";
+import StudyCalendar from "./StudyCalendar.vue";
+import TaskDetailDialog from "./TaskDetailDialog.vue";
 import TaskCollections from "./TaskCollections.vue";
 import TaskBoard from "./TaskBoard.vue";
 import TaskFilter from "./TaskFilter.vue";
 import TaskTable from "./TaskTable.vue";
 import TaskProgressDialog from "./TaskProgressDialog.vue";
-import TaskCheckbox from "./TaskCheckbox.vue";
+
 import TaskDetail from "./TaskDetail.vue";
 import TaskList from "./TaskList.vue";
 import TaskFormDialog from "./TaskFormDialog.vue";
@@ -33,14 +35,17 @@ const detail = ref<InstanceType<typeof TaskDetail>>();
 const route = useRoute();
 const router = useRouter();
 const store = useTaskStore();
+const calendar = computed(() => route.path === "/calendar");
 const search = computed(() => route.path === "/search");
 const manage = computed(() => !search.value && route.query.task === "manage");
 const view = computed(() =>
-  manage.value
-    ? { id: "manage", title: "标签与学习清单" }
-    : search.value
-      ? { id: "search", title: "搜索任务" }
-      : store.currentItem(route.query.task)
+  calendar.value
+    ? { id: "all", title: "学习日历" }
+    : manage.value
+      ? { id: "manage", title: "标签与学习清单" }
+      : search.value
+        ? { id: "search", title: "搜索任务" }
+        : store.currentItem(route.query.task)
 );
 const table = computed(() =>
   [
@@ -55,7 +60,7 @@ const table = computed(() =>
   ].includes(view.value.id)
 );
 const filter = ref(emptyFilter());
-const drawer = ref(false);
+const dialogOpen = ref(false);
 const updating = ref<Task>();
 const visible = computed(() =>
   store.filtered(view.value.id).filter(task => passesFilter(task, filter.value))
@@ -70,13 +75,13 @@ const destination = computed(() =>
   view.value.id.startsWith("list-") ? view.value.title : "收集箱"
 );
 const draft = ref("");
-const formDialog = ref<{ task?: Task }>();
+const formDialog = ref<{ task?: Task; due?: string }>();
 const pending = ref<{ task: Task; kind: "complete" | "remove" | "purge" }>();
 watch(
-  () => view.value.id,
+  () => [route.path, view.value.id],
   () => {
     filter.value = emptyFilter();
-    drawer.value = false;
+    dialogOpen.value = false;
     updating.value = undefined;
     formDialog.value = undefined;
     draft.value = "";
@@ -88,7 +93,7 @@ watch(
   tasks => {
     if (!tasks.some(t => t.id === store.selectedId)) {
       store.selectedId = undefined;
-      drawer.value = false;
+      dialogOpen.value = false;
     }
   },
   { immediate: true }
@@ -111,9 +116,9 @@ function toggle(task: Task) {
   else store.toggle(task.id);
 }
 function command(task: Task, action: TaskAction) {
-  if (action === "view" && table.value) {
+  if (action === "view" && (table.value || calendar.value)) {
     store.selectedId = task.id;
-    drawer.value = true;
+    dialogOpen.value = true;
     return;
   }
   if (!actionsFor(task).includes(action)) return;
@@ -130,7 +135,7 @@ function command(task: Task, action: TaskAction) {
       break;
     case "update":
       store.selectedId = task.id;
-      if (table.value) updating.value = task;
+      if (table.value || calendar.value) updating.value = task;
       else nextTick(() => detail.value?.openProgress());
       break;
     case "view":
@@ -149,7 +154,14 @@ function confirm() {
 }
 </script>
 <template>
-  <TaskCollections v-if="manage" />
+  <StudyCalendar
+    v-if="calendar"
+    :tasks="visible"
+    @toggle="toggle"
+    @create="formDialog = { due: $event }"
+    @select="command($event, 'view')"
+  />
+  <TaskCollections v-else-if="manage" />
   <TaskBoard
     v-else-if="table"
     :title="view.title"
@@ -164,32 +176,21 @@ function confirm() {
       @quick="store.add($event, view.id)"
     />
     <TaskTable :tasks="visible" @command="command" />
-    <el-drawer
-      v-if="selected && drawer"
-      :model-value="true"
-      size="500px"
-      append-to-body
-      @close="drawer = false"
-    >
-      <template #header
-        ><div class="detail-heading">
-          <TaskCheckbox
-            v-if="canToggle(selected)"
-            label="切换任务完成状态"
-            :checked="progress(selected) === 100"
-            @toggle="toggle(selected)"
-          />任务详情
-        </div></template
-      >
-      <TaskDetail :key="selected.id" :task="selected" />
-    </el-drawer>
-    <TaskProgressDialog
-      v-if="updating"
-      :task="updating"
-      @close="updating = undefined"
-    />
   </TaskBoard>
-  <div v-else class="tasks-page">
+  <TaskDetailDialog
+    v-if="selected && dialogOpen"
+    :key="selected.id"
+    :task="selected"
+    @close="dialogOpen = false"
+    @toggle="toggle(selected)"
+    @command="command(selected, $event)"
+  />
+  <TaskProgressDialog
+    v-if="updating"
+    :task="updating"
+    @close="updating = undefined"
+  />
+  <div v-if="!calendar && !manage && !table" class="tasks-page">
     <section class="tasks-panel" :aria-label="view.title + '任务列表'">
       <header>
         <el-button
@@ -251,6 +252,7 @@ function confirm() {
     :task="formDialog.task"
     :view="canAdd ? view.id : 'all'"
     :initial-title="draft"
+    :initial-due="formDialog.due"
     @created="created"
     @close="formDialog = undefined"
   />
@@ -263,12 +265,6 @@ function confirm() {
   />
 </template>
 <style scoped lang="scss">
-.detail-heading {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
 .tasks-page {
   display: grid;
   grid-template-columns: minmax(380px, 1fr) minmax(260px, 43.25%);

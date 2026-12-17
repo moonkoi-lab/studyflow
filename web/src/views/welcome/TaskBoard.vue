@@ -15,7 +15,8 @@ const store = useTaskStore();
         ><component :is="store.collapsed ? Expand : Fold"
       /></el-button>
       <h1>{{ title }}</h1>
-      <span>{{ subtitle }}</span>
+      <span>{{ subtitle }}</span
+      ><slot name="tools" />
     </header>
     <slot />
   </section>
