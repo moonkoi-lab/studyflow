@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import Settings from "~icons/lucide/settings";
+import Logout from "~icons/lucide/log-out";
 import Grid3x3 from "~icons/lucide/grid-3x3";
 import type { NavigationUser, PrimaryNavigationItem } from "./navigation";
 import refreshIcon from "@/assets/navigation/refresh.svg?url";
@@ -69,13 +71,14 @@ function handleAccount(command: string) {
             </div>
             <div class="studyflow-account-space" />
             <el-dropdown-menu class="studyflow-account__menu">
-              <el-dropdown-item command="/profile">个人资料</el-dropdown-item>
-              <el-dropdown-item command="/settings">个人设置</el-dropdown-item>
+              <el-dropdown-item command="/settings"
+                ><Settings />个人设置</el-dropdown-item
+              >
               <el-dropdown-item
                 command="logout"
                 class="studyflow-account__logout"
               >
-                退出登录
+                <Logout />退出登录
               </el-dropdown-item>
             </el-dropdown-menu>
           </div>
@@ -307,6 +310,8 @@ function handleAccount(command: string) {
 
     .studyflow-account-space {
       height: 5px;
+      margin: 5px 0;
+      border-top: 1px solid #e6eaf2;
     }
 
     &__identity {
@@ -342,7 +347,17 @@ function handleAccount(command: string) {
       flex-direction: column;
       gap: 10px;
       padding: 10px 0 0;
-      border-top: 1px solid #e6eaf2;
+
+      svg {
+        width: 16px;
+        height: 16px;
+        margin-right: 10px;
+      }
+
+      svg * {
+        stroke-width: 1.75;
+      }
+      // border-top: 1px solid #e6eaf2;
     }
 
     .el-dropdown-menu__item {
@@ -354,7 +369,10 @@ function handleAccount(command: string) {
     }
 
     .studyflow-account__logout {
+      height: 44px;
+      padding-top: 16px;
       color: #f56c6c;
+      border-top: 1px solid #eaecf1;
     }
   }
 }

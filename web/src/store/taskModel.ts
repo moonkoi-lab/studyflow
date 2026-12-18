@@ -13,6 +13,7 @@ export interface ProgressRecord {
   note?: string;
 }
 export interface TaskComment {
+  authorId?: string;
   at: number;
   name: string;
   avatar: string;

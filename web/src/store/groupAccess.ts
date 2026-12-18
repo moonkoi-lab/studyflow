@@ -1,7 +1,18 @@
+import { useUserStore } from "./modules/user";
 import { computed, ref } from "vue";
 import { createGroupSample, people } from "@/mocks/groups";
 import { progress, type Task, type TaskDraft } from "./taskModel";
 export function groupAccess(current: () => string, today: string) {
+  const user = useUserStore();
+  function person(id: string) {
+    const p = people.find(p => p.id === id)!;
+    const changes = user.profiles[id];
+    return {
+      ...p,
+      name: changes?.name ?? p.name,
+      avatar: changes?.avatar ?? p.avatar
+    };
+  }
   const data = ref(createGroupSample(today));
   const mine = computed(() =>
     data.value.groups.filter(g => g.members.includes(current()))
@@ -17,7 +28,7 @@ export function groupAccess(current: () => string, today: string) {
       leader: g.leader === current(),
       code: managed(g.id)?.code,
       members: g.members.map(id => ({
-        ...people.find(p => p.id === id)!,
+        ...person(id),
         leader: g.leader === id
       }))
     }))
@@ -54,7 +65,7 @@ export function groupAccess(current: () => string, today: string) {
   function candidates(id: string) {
     const g = managed(id);
     return g
-      ? people.filter(p => !g.members.includes(p.id)).map(p => ({ ...p }))
+      ? people.filter(p => !g.members.includes(p.id)).map(p => person(p.id))
       : [];
   }
   function addMembers(id: string, ids: string[]) {
@@ -116,7 +127,7 @@ export function groupAccess(current: () => string, today: string) {
       addMembers,
       removeMember,
       assign,
-      memberName: (id: string) => people.find(p => p.id === id)?.name
+      memberName: (id: string) => person(id).name
     }
   };
 }

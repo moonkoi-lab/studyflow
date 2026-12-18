@@ -144,3 +144,7 @@
 ## 第九阶段 Figma 18–23、38–41、46、58
 
 /groups 复用 TaskBoard，左栏 236px，组卡 350 × 208。group 参数标识当前组，tab=members 仅供该组组长。GroupDialog 复用 TaskDialog，分配与反馈分别扩展 TaskFormDialog、TaskProgressDialog。只读详情以 560px 紧凑模式复用 TaskDetailDialog 和 TaskDetail，按 DEC-008 去掉发送入口。成员表补充头像，分配提供类别与子项展开入口。组内汇总未限定统计周期，使用“全部任务”说明范围。
+
+## 第十阶段 · 个人设置
+
+画板 25、42、59、60 和交接 46。/settings 复用 StudyMenu 与 TaskBoard，双栏间距 16px，资料头像 72px。头像菜单仅保留个人设置与退出。AvatarDialog 复用 TaskDialog 的 520px 居中弹窗，左侧选择 JPG 或 PNG，右侧 96px 圆形预览，图片有效后允许保存。窄窗口单列排列。

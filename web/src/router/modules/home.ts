@@ -36,7 +36,7 @@ export default {
     ...accountNavigationItems.map(item => ({
       path: item.path,
       name: item.name,
-      component: Placeholder,
+      component: () => import("@/views/settings/index.vue"),
       meta: { title: item.title, showLink: false, primaryNavigation: true }
     }))
   ]

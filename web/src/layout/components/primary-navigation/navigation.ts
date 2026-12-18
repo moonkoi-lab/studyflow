@@ -48,7 +48,6 @@ export const primaryNavigationItems: PrimaryNavigationItem[] = [
 ];
 
 export const accountNavigationItems = [
-  { path: "/profile", name: "StudyProfile", title: "个人资料" },
   { path: "/settings", name: "StudySettings", title: "个人设置" }
 ];
 

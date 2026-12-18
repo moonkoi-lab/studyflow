@@ -1,10 +1,20 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { useUserStore } from "@/store/modules/user";
+import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { activityTime, canToggle, type Task } from "@/store/taskModel";
 import { useTaskStore } from "@/store/modules/tasks";
 const props = defineProps<{ task: Task }>();
 const store = useTaskStore();
+const user = useUserStore();
+const comments = computed(() =>
+  props.task.comments.map(c => {
+    const author = c.authorId && user.profiles[c.authorId];
+    return author
+      ? { ...c, name: author.name ?? c.name, avatar: author.avatar ?? c.avatar }
+      : c;
+  })
+);
 const draft = ref("");
 function send() {
   if (!draft.value.trim()) return ElMessage.warning("请输入评论内容");
@@ -18,7 +28,7 @@ function onEnter(event: KeyboardEvent) {
 <template>
   <section class="comments">
     <p v-if="!task.comments.length" class="empty">暂无评论</p>
-    <article v-for="(comment, i) in task.comments" :key="i">
+    <article v-for="(comment, i) in comments" :key="i">
       <el-avatar :size="30" :src="comment.avatar" :alt="comment.name">{{
         comment.name.slice(0, 1)
       }}</el-avatar>

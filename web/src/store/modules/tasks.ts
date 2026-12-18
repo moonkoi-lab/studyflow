@@ -339,6 +339,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     if (!task || !canToggle(task) || !content.trim()) return;
     task.comments.push({
       at: Date.now(),
+      authorId: user.username,
       name: user.nickname || user.username,
       avatar: user.avatar,
       content: content.trim()

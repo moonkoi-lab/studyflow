@@ -19,14 +19,8 @@ const items = computed(() =>
 );
 const activePath = computed(() => route.meta.activePath ?? route.path);
 const user = computed(() => ({
-  name: userStore.nickname || userStore.username || "学习者",
-  avatar: userStore.avatar,
-  // mock-group-leader 仅用于本轮演示，不是最终平台角色或小组授权。
-  roleLabel: userStore.roles.includes("admin")
-    ? "系统管理员"
-    : userStore.roles.includes("mock-group-leader")
-      ? "小组组长"
-      : "普通学习者"
+  ...userStore.profile,
+  roleLabel: userStore.roleLabel
 }));
 
 watch(

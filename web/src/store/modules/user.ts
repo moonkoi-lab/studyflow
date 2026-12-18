@@ -17,7 +17,13 @@ import { useMultiTagsStoreHook } from "./multiTags";
 import { type DataInfo, setToken, removeToken, userKey } from "@/utils/auth";
 
 export const useUserStore = defineStore("pure-user", {
-  state: (): userType => ({
+  state: (): userType & {
+    profiles: Record<
+      string,
+      { name?: string; avatar?: string; email?: string }
+    >;
+  } => ({
+    profiles: Object.create(null),
     // 头像
     avatar: storageLocal().getItem<DataInfo<number>>(userKey)?.avatar ?? "",
     // 用户名
@@ -34,7 +40,31 @@ export const useUserStore = defineStore("pure-user", {
     // 登录页的免登录存储几天，默认7天
     loginDay: 7
   }),
+  getters: {
+    profile(state) {
+      const changes = state.profiles[state.username];
+      return {
+        name: changes?.name ?? (state.nickname || state.username),
+        avatar: changes?.avatar ?? state.avatar,
+        email: changes?.email ?? ""
+      };
+    },
+    roleLabel: state =>
+      state.roles.includes("admin")
+        ? "系统管理员"
+        : state.roles.includes("mock-group-leader")
+          ? "小组组长"
+          : "普通学习者"
+  },
   actions: {
+    updateProfile(
+      id: string,
+      change: { name: string; email: string } | { avatar: string }
+    ) {
+      if (!id || id !== this.username) return false;
+      this.profiles[id] = { ...this.profiles[id], ...change };
+      return true;
+    },
     /** 存储头像 */
     SET_AVATAR(avatar: string) {
       this.avatar = avatar;
@@ -79,6 +109,8 @@ export const useUserStore = defineStore("pure-user", {
     /** 前端登出（不调用接口） */
     logOut() {
       this.username = "";
+      this.avatar = "";
+      this.nickname = "";
       this.roles = [];
       this.permissions = [];
       removeToken();

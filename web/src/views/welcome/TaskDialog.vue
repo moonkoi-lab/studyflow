@@ -6,11 +6,12 @@ const props = defineProps<{
   confirmText: string;
   submit: () => Promise<boolean>;
   progress?: boolean;
+  disabled?: boolean;
 }>();
 const emit = defineEmits<{ close: [] }>();
 const busy = ref(false);
 async function confirm() {
-  if (busy.value) return;
+  if (props.disabled || busy.value) return;
   busy.value = true;
   try {
     if (await props.submit()) emit("close");
@@ -42,9 +43,13 @@ async function confirm() {
     <slot />
     <template #footer>
       <el-button @click="emit('close')">取消</el-button>
-      <el-button type="primary" :loading="busy" @click="confirm">{{
-        confirmText
-      }}</el-button>
+      <el-button
+        type="primary"
+        :disabled="disabled"
+        :loading="busy"
+        @click="confirm"
+        >{{ confirmText }}</el-button
+      >
     </template>
   </el-dialog>
 </template>
