@@ -5,10 +5,7 @@ import Left from "~icons/lucide/chevron-left";
 import Right from "~icons/lucide/chevron-right";
 import TaskCheckbox from "./TaskCheckbox.vue";
 import Plus from "~icons/lucide/plus";
-import Calendar from "~icons/lucide/calendar-days";
-import Bell from "~icons/lucide/bell";
-import Settings from "~icons/lucide/settings";
-import Chart from "~icons/lucide/presentation";
+import StudyMenu from "./StudyMenu.vue";
 import TaskBoard from "./TaskBoard.vue";
 import { byDeadline, canToggle, progress, type Task } from "@/store/taskModel";
 import { useTaskStore } from "@/store/modules/tasks";
@@ -19,12 +16,6 @@ defineEmits<{
   create: [date: string];
 }>();
 const store = useTaskStore();
-const links = [
-  { path: "/statistics", text: "学习统计", icon: Chart },
-  { path: "/calendar", text: "学习日历", icon: Calendar },
-  { path: "/announcements", text: "系统公告", icon: Bell },
-  { path: "/settings", text: "个人设置", icon: Settings }
-];
 const selected = ref(store.today);
 watch(
   () => store.today,
@@ -72,16 +63,10 @@ const pending = computed(
 </script>
 <template>
   <div class="calendar-page">
-    <aside v-show="!store.collapsed">
-      <h2>学序</h2>
-      <p>学习空间</p>
-      <el-menu router default-active="/calendar"
-        ><el-menu-item v-for="link in links" :key="link.path" :index="link.path"
-          ><component :is="link.icon" />{{ link.text }}</el-menu-item
-        ></el-menu
-      >
-    </aside>
-    <TaskBoard title="学习日历" :subtitle="month.format('YYYY 年 M 月')">
+    <StudyMenu /><TaskBoard
+      title="学习日历"
+      :subtitle="month.format('YYYY 年 M 月')"
+    >
       <template #tools
         ><div class="months">
           <el-button aria-label="上个月" @click="move(-1)"><Left /></el-button
@@ -168,53 +153,6 @@ const pending = computed(
   height: 100%;
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
   color: #202329;
-}
-
-aside {
-  flex: none;
-  width: 236px;
-  padding: 12px;
-  background: #f5f6fb;
-
-  h2 {
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 20px;
-  }
-
-  p {
-    padding: 8px 0;
-    font-size: 12px;
-    line-height: 14px;
-    color: #858c99;
-    border-bottom: 1px solid #eaecf1;
-  }
-
-  .el-menu {
-    display: grid;
-    gap: 8px;
-    margin-top: 8px;
-    background: transparent;
-    border: 0;
-  }
-
-  .el-menu-item {
-    gap: 10px;
-    height: 36px;
-    padding: 0 10px !important;
-    color: #202329;
-    border-radius: 7px;
-  }
-
-  .is-active {
-    font-weight: 700;
-    background: #e1e7fc;
-  }
-
-  svg {
-    width: 17px;
-    height: 17px;
-  }
 }
 
 svg :deep(*) {

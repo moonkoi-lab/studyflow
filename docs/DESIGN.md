@@ -136,3 +136,11 @@
 ## 通用任务详情
 
 对照 03、45、41，沿用 TaskDetail。表格和日历使用居中 600px 的 TaskDetailDialog，内部独立滚动，按权限显示三点操作。正式画板待补。所有任务及当前列表式清单、标签保留右侧面板。
+
+## 个人学习统计
+
+2026-12-18 重读 17（1:2339）及 46（24:472）。复用日历学习空间菜单、TaskBoard 及 ECharts 封装。卡片高 106px，间距 14px。趋势柱形图与清单面板高 292px，清单用 el-progress。底部 164px 状态区用横向堆叠条，完成、进行中、未开始分别为 #22A06B、#2372F7、#C9CED9。图例补充占比，说明文字显示实际统计范围。
+
+## 第九阶段 Figma 18–23、38–41、46、58
+
+/groups 复用 TaskBoard，左栏 236px，组卡 350 × 208。group 参数标识当前组，tab=members 仅供该组组长。GroupDialog 复用 TaskDialog，分配与反馈分别扩展 TaskFormDialog、TaskProgressDialog。只读详情以 560px 紧凑模式复用 TaskDetailDialog 和 TaskDetail，按 DEC-008 去掉发送入口。成员表补充头像，分配提供类别与子项展开入口。组内汇总未限定统计周期，使用“全部任务”说明范围。

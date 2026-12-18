@@ -10,12 +10,17 @@ import TaskDialog from "./TaskDialog.vue";
 import TaskCheckbox from "./TaskCheckbox.vue";
 const props = defineProps<{
   task?: Task;
+  groupId?: string;
   view: string;
   initialTitle?: string;
   initialDue?: string;
 }>();
 const emit = defineEmits<{ close: []; created: [] }>();
 const store = useTaskStore();
+const assignee = ref("");
+const members = computed(
+  () => store.groups.find(g => g.id === props.groupId)?.members
+);
 const draft = reactive(store.draftFor(props.view, props.task));
 if (!props.task && props.initialDue) draft.due = props.initialDue;
 if (!props.task) draft.title = props.initialTitle ?? "";
@@ -47,6 +52,15 @@ async function submit() {
   if (draft.steps.some(step => !step.title.trim())) expanded.value = true;
   await nextTick();
   if (!(await form.value?.validate().catch(() => false))) return false;
+  if (props.groupId) {
+    const error = store.assign(props.groupId, assignee.value, draft);
+    if (error) {
+      ElMessage.warning(assignee.value ? error : "请选择负责人");
+      return false;
+    }
+    ElMessage.success("分配成功");
+    return true;
+  }
   if (!store.saveTask(draft, props.view, props.task?.id)) {
     ElMessage.warning("请检查任务内容及操作权限");
     return false;
@@ -57,8 +71,8 @@ async function submit() {
 </script>
 <template>
   <TaskDialog
-    :title="task ? '编辑学习任务' : '新建学习任务'"
-    :confirm-text="task ? '保存' : '创建任务'"
+    :title="groupId ? '分配小组任务' : task ? '编辑学习任务' : '新建学习任务'"
+    :confirm-text="groupId ? '分配任务' : task ? '保存' : '创建任务'"
     :submit="submit"
     @close="emit('close')"
   >
@@ -71,9 +85,24 @@ async function submit() {
       @submit.prevent
     >
       <el-form-item label="任务名称" prop="title" :rules="[titleRule]">
-        <el-input v-model="draft.title" placeholder="请输入学习任务名称" />
+        <el-input
+          v-model="draft.title"
+          :placeholder="groupId ? '请输入任务名称' : '请输入学习任务名称'"
+        />
       </el-form-item>
-      <el-form-item label="任务类别" prop="categoryId">
+      <el-form-item v-if="groupId" label="负责人"
+        ><el-select v-model="assignee" placeholder="请选择本组成员"
+          ><el-option
+            v-for="m in members"
+            :key="m.id"
+            :value="m.id"
+            :label="m.name" /></el-select
+      ></el-form-item>
+      <el-form-item
+        v-if="!groupId || expanded"
+        label="任务类别"
+        prop="categoryId"
+      >
         <el-select
           v-model="draft.categoryId"
           clearable
@@ -87,7 +116,12 @@ async function submit() {
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="学习清单" prop="listId" class="personal-list">
+      <el-form-item
+        v-if="!groupId"
+        label="学习清单"
+        prop="listId"
+        class="personal-list"
+      >
         <el-select
           v-model="draft.listId"
           clearable
@@ -125,6 +159,7 @@ async function submit() {
         </div>
       </el-form-item>
       <el-form-item
+        v-if="!groupId"
         label="标签"
         prop="tagNames"
         :rules="[
@@ -157,20 +192,21 @@ async function submit() {
       </el-form-item>
       <el-form-item prop="description" label="任务说明">
         <template #label
-          >任务说明<el-button
+          >{{ groupId ? "任务要求" : "任务说明"
+          }}<el-button
             link
             type="primary"
             class="toggle-steps"
             :aria-expanded="expanded"
             @click.prevent="expand"
-            >学习子项{{
-              draft.steps.length ? "（" + draft.steps.length + "）" : ""
+            >{{ groupId ? "类别及学习子项" : "学习子项"
+            }}{{ draft.steps.length ? "（" + draft.steps.length + "）" : ""
             }}<Chevron :class="{ expanded }" /></el-button
         ></template>
         <el-input
           v-model="draft.description"
           aria-label="任务说明"
-          placeholder="请输入学习内容"
+          :placeholder="groupId ? '请填写学习内容及完成标准' : '请输入学习内容'"
         />
       </el-form-item>
       <section
@@ -187,6 +223,7 @@ async function submit() {
         >
           <div class="step-draft">
             <TaskCheckbox
+              v-if="!groupId"
               :checked="step.done"
               :label="'完成子项 ' + (index + 1)"
               @toggle="step.done = !step.done"

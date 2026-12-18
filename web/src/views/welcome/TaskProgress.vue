@@ -35,7 +35,12 @@ defineExpose({ openProgress });
       {{ task.steps.length }} 个学习子项 · 自动计算
     </p>
     <p v-else>{{ canToggle(task) ? "手动记录进度" : "只读" }}</p>
-    <TaskProgressDialog v-if="editing" :task="task" @close="editing = false" />
+    <TaskProgressDialog
+      v-if="editing"
+      :feedback="!!task.group"
+      :task="task"
+      @close="editing = false"
+    />
   </section>
 </template>
 <style scoped lang="scss">

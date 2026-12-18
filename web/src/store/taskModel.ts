@@ -1,3 +1,4 @@
+import { useUserStore } from "./modules/user";
 import dayjs from "dayjs";
 
 export interface Subtask {
@@ -18,13 +19,14 @@ export interface TaskComment {
   content: string;
 }
 export interface Task {
+  completedAt?: number;
   id: string;
   title: string;
   categoryId?: string;
   listId: string;
   tags: string[];
   due?: string;
-  group?: { name: string; assignedToMe: boolean };
+  group?: { id: string; assignee: string };
   // 有子项时只用子项计算进度，否则使用手动百分比。
   time?: string;
   description?: string;
@@ -93,7 +95,7 @@ export function matches(task: Task, view: string, today: string) {
     case "completed":
       return progress(task) === 100;
     case "assigned":
-      return !!task.group?.assignedToMe;
+      return task.group?.assignee === useUserStore().username && !!task.group;
     case "today":
       return task.due === today;
     case "tomorrow":
@@ -121,7 +123,9 @@ export type TaskAction = keyof typeof actionLabels;
 
 export function actionsFor(task: Task): TaskAction[] {
   if (task.group)
-    return task.group.assignedToMe ? ["view", "update"] : ["view"];
+    return task.group.assignee === useUserStore().username
+      ? ["view", "update"]
+      : ["view"];
   if (task.trashed) return ["restore", "purge"];
   return progress(task) === 100
     ? ["view", "reopen", "remove"]
@@ -129,7 +133,10 @@ export function actionsFor(task: Task): TaskAction[] {
 }
 
 export function canToggle(task: Task) {
-  return !task.trashed && (!task.group || task.group.assignedToMe);
+  return (
+    !task.trashed &&
+    (!task.group || task.group.assignee === useUserStore().username)
+  );
 }
 
 export function toggleCompletion(task: Task) {

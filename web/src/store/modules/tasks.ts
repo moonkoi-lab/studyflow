@@ -1,4 +1,5 @@
-import { computed, ref, watch, onScopeDispose } from "vue";
+import { groupAccess } from "../groupAccess";
+import { computed, readonly, ref, watch, onScopeDispose } from "vue";
 import { defineStore } from "pinia";
 import { useEventListener } from "@vueuse/core";
 import dayjs from "dayjs";
@@ -36,20 +37,25 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   onScopeDispose(() => window.clearTimeout(midnight));
   useEventListener(window, "focus", refreshDay);
   useEventListener(document, "visibilitychange", refreshDay);
-  const snapshot = ref(createTaskSnapshot(user.username, today.value));
+  const snapshot = ref(createTaskSnapshot(today.value));
   const collapsed = ref(false);
   const selectedId = ref<string>();
   watch(
     () => user.username,
-    username => {
+    () => {
       today.value = dayjs().format("YYYY-MM-DD");
-      snapshot.value = createTaskSnapshot(username, today.value);
+      snapshot.value = createTaskSnapshot(today.value);
       selectedId.value = undefined;
       collapsed.value = false;
-    }
+    },
+    { flush: "sync" }
   );
 
-  const tasks = computed(() => snapshot.value.tasks);
+  const access = groupAccess(() => user.username, today.value);
+  const tasks = computed(() => [
+    ...snapshot.value.tasks,
+    ...access.visible.value
+  ]);
   const menu = computed(() => {
     const data = snapshot.value.menu;
     function withCount(item: TaskMenuItem) {
@@ -77,10 +83,14 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     return items.value.find(item => item.id === key) ?? menu.value.shortcuts[0];
   }
   function listName(task: Task) {
-    return task.group?.name ?? currentItem(task.listId).title;
+    return task.group
+      ? (access.api.groups.value.find(g => g.id === task.group?.id)?.name ?? "")
+      : currentItem(task.listId).title;
   }
   function filtered(view: string) {
-    const result = tasks.value.filter(task => matches(task, view, today.value));
+    const result = tasks.value
+      .filter(task => matches(task, view, today.value))
+      .map(t => (t.group ? (readonly(t) as Task) : t));
     return view === "week" ? result.sort(byDeadline) : result;
   }
   const categories = computed(() => snapshot.value.categories);
@@ -212,7 +222,8 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         comments: [],
         manual: 0
       };
-      tasks.value.unshift(task);
+      if (progress(task) === 100) task.completedAt = Date.now();
+      snapshot.value.tasks.unshift(task);
       selectedId.value = task.id;
     }
     return true;
@@ -236,7 +247,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         task.trashed = false;
         break;
       case "purge":
-        snapshot.value.tasks = tasks.value.filter(t => t.id !== id);
+        snapshot.value.tasks = snapshot.value.tasks.filter(t => t.id !== id);
         break;
       case "reopen":
         toggle(id);
@@ -255,7 +266,9 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     change(task);
     const to = progress(task);
     if (from !== to) {
-      task.history.unshift({ at: Date.now(), from, to, note: note?.trim() });
+      const at = Date.now();
+      task.completedAt = to === 100 ? at : undefined;
+      task.history.unshift({ at, from, to, note: note?.trim() });
     }
   }
   function toggle(id: string) {
@@ -332,7 +345,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     });
   }
   return {
-    snapshot,
+    ...access.api,
     today,
     menu,
     collapsed,

@@ -9,7 +9,7 @@ import {
 import TaskDetail from "./TaskDetail.vue";
 import TaskCheckbox from "./TaskCheckbox.vue";
 import TaskActionMenu from "./TaskActionMenu.vue";
-defineProps<{ task: Task }>();
+defineProps<{ task: Task; compact?: boolean }>();
 defineEmits<{ close: []; toggle: []; command: [action: TaskAction] }>();
 </script>
 <template>
@@ -17,7 +17,7 @@ defineEmits<{ close: []; toggle: []; command: [action: TaskAction] }>();
     :model-value="true"
     append-to-body
     align-center
-    width="600px"
+    :width="compact ? '560px' : '600px'"
     title="任务详情"
     class="detail-dialog"
     modal-class="task-dialog-mask"
@@ -31,13 +31,17 @@ defineEmits<{ close: []; toggle: []; command: [action: TaskAction] }>();
         label="切换任务完成状态"
         @toggle="$emit('toggle')"
       />
-      <h2 :id="titleId">任务详情</h2>
-      <TaskActionMenu :task="task" @command="$emit('command', $event)" />
+      <h2 :id="titleId">{{ compact ? task.title : "任务详情" }}</h2>
+      <TaskActionMenu
+        v-if="!compact"
+        :task="task"
+        @command="$emit('command', $event)"
+      />
       <el-button text aria-label="关闭任务详情" @click="$emit('close')"
         ><Close
       /></el-button>
     </template>
-    <TaskDetail :task="task" />
+    <TaskDetail :compact="compact" :task="task" />
   </el-dialog>
 </template>
 <style lang="scss">

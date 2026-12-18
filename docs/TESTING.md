@@ -159,3 +159,18 @@ Node 22.20.0 下修改 SCSS 的 Prettier、Stylelint 与 Vite 构建通过。Pla
 2026-12-17，Playwright Chrome，1440 × 784，模拟 12 月 17 日。验证[新版月历](ui/calendar/new-month.png)切月、今天、日期选择、预填新建、底部完成不打开详情及[同日三项](ui/calendar/new-overflow.png)。验证[通用详情](ui/calendar/dialog.png)子项勾选、[评论](ui/calendar/comments.png)、手动进度 25% 到 45%、改名改期及所有任务回显。
 
 今天、明天、最近七天、分配给我、收集箱、已完成、搜索均实测行点击与菜单查看。搜索条件保留，关闭前后表格滚动位置均为 232px。leader 查看[他人公开任务](ui/calendar/readonly.png)不能写进度或评论，本人分配任务可评论且菜单只有查看和更新进度。pnpm typecheck、pnpm build 和相关 ESLint、Stylelint 通过。
+
+## 第八阶段个人学习统计
+
+2026-12-18 在 Vite、Playwright Chrome、1440 × 784 验证，模拟本地 2027-01-02。leader 含小组数据，[七天](ui/statistics/overview.png)仅计 6 个个人任务，已完成 1、进行中 3、未开始 2，完成率 17%。[30 天](ui/statistics/month.png)可切换。七天覆盖 12 月 27 日至 1 月 2 日。日历完成、撤销再完成后[完成率 33%](ui/statistics/completed.png)，当天仅计一次。1120px 窗口下画布与容器等宽。
+
+另通过浏览器调用现有 Mock Store 验证逻辑删除和恢复、清单增改删、移动任务、手动完成和子项全部完成。空清单显示 0%，移除全部个人任务后[空统计](ui/statistics/empty.png)为零。离开页面后趋势容器实例标识已清除。pnpm typecheck、pnpm build 及相关 ESLint、Stylelint 通过。未验证真实后端跨用户隔离。
+
+## 第九阶段 · 2026-12-18
+
+本地 Vite、Chrome 与 Playwright，1440 × 784，固定浏览器时间为 2027-01-02 用于跨年回归。使用现有 Mock 登录 leader。[首页](ui/groups/home.png)和[空状态](ui/groups/empty.png)、[创建](ui/groups/create.png)、[加入](ui/groups/join.png)、[组长](ui/groups/leader.png)、[成员](ui/groups/member.png)、[成员管理](ui/groups/members.png)、[添加](ui/groups/add.png)、[分配](ui/groups/assign.png)、[反馈](ui/groups/feedback.png)、[只读](ui/groups/readonly.png)、[日历](ui/groups/calendar.png)、[分配给我](ui/groups/assigned.png)为本次实测截图。
+
+- 页面操作通过。验证空名称、无效邀请码、使用 BY9K7M 加入、添加成员、分配给演示学习者、切换英语组与 Java 组、只读入口、三点菜单提交进度及评论，日历和分配给我显示完成状态。无权限的成员管理 URL 返回小组首页。
+- 浏览器直接调用 Store 通过。验证重复加入和添加、越权管理、非成员分配、禁止代改进度或评论、未完成阻止移除、移除后保留已完成任务、本人自动进度与手动恢复、生成六位邀请码。模拟切换 common 验证收到任务，切换 zhao02 验证空组与数据隔离。账号切换为内存模拟，未测试跨浏览器同步。
+- 第八阶段回归脚本通过。验证个人任务日历完成与恢复、统计七天和三十天切换、跨年趋势、清单移动、子项、删除恢复、空数据和图表缩放。单独断言小组任务变化不改变个人统计。没有逐页重测所有历史功能。
+- web 下 pnpm typecheck、pnpm build 通过，变更范围 ESLint 与 Stylelint 已执行。对照画板 18–23、38–41，动态数据、头像、只读评论限制及自动进度提示存在设计差异，未进行像素差值测量。未验证服务端授权、持久化、并发及剪贴板权限。

@@ -2,7 +2,7 @@ import { localDate, type Task } from "@/store/taskModel";
 import { createTaskMenuMock } from "./taskMenu";
 
 // 仅用于本地演示，组内任务的权限取决于分配关系。
-export function createTaskSnapshot(username: string, today: string) {
+export function createTaskSnapshot(today: string) {
   // 避免演示时间晚于用户实际操作。
   const sampleTime = (time: string) =>
     Math.min(Date.now() - 60000, new Date(today + "T" + time).getTime());
@@ -81,6 +81,7 @@ export function createTaskSnapshot(username: string, today: string) {
       steps: [],
       history: [],
       comments: [],
+      completedAt: new Date(localDate(today, -1) + "T16:00").getTime(),
       manual: 100
     }
   ];
@@ -96,31 +97,16 @@ export function createTaskSnapshot(username: string, today: string) {
     comments: [],
     manual: 0
   });
-  tasks.push(
-    {
-      id: "materials",
-      title: "待整理的学习资料",
-      listId: "inbox",
-      tags: [],
-      steps: [],
-      history: [],
-      comments: [],
-      manual: 0
-    },
-    {
-      id: "assigned-reading",
-      title: "Lesson 35 课后练习",
-      group: { name: "英语学习小组", assignedToMe: true },
-      listId: "",
-      tags: [],
-      due: localDate(today, 7),
-      time: "19:00",
-      steps: [],
-      history: [],
-      comments: [],
-      manual: 60
-    }
-  );
+  tasks.push({
+    id: "materials",
+    title: "待整理的学习资料",
+    listId: "inbox",
+    tags: [],
+    steps: [],
+    history: [],
+    comments: [],
+    manual: 0
+  });
   tasks.push({
     id: "old-plan",
     title: "旧版学习计划",
@@ -133,33 +119,6 @@ export function createTaskSnapshot(username: string, today: string) {
     comments: [],
     manual: 0
   });
-  if (username === "leader")
-    tasks.push(
-      {
-        id: "assigned-design",
-        title: "整理小组设计方案",
-        group: { name: "毕业设计小组", assignedToMe: true },
-        listId: "",
-        tags: [],
-        due: today,
-        steps: [],
-        history: [],
-        comments: [],
-        manual: 30
-      },
-      {
-        id: "public-notes",
-        title: "汇总小组讨论记录",
-        group: { name: "毕业设计小组", assignedToMe: false },
-        listId: "",
-        tags: [],
-        due: today,
-        steps: [],
-        history: [],
-        comments: [],
-        manual: 0
-      }
-    );
   const menu = createTaskMenuMock();
   for (const section of menu.sections) {
     for (const item of section.items)

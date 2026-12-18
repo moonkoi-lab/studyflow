@@ -2,13 +2,13 @@
 import { ref } from "vue";
 import Calendar from "~icons/lucide/calendar-days";
 import Clock from "~icons/lucide/clock";
-import { dateLabel, type Task } from "@/store/taskModel";
+import { canToggle, dateLabel, type Task } from "@/store/taskModel";
 import { useTaskStore } from "@/store/modules/tasks";
 import TaskSubtasks from "./TaskSubtasks.vue";
 import TaskProgress from "./TaskProgress.vue";
 import TaskProgressHistory from "./TaskProgressHistory.vue";
 import TaskComments from "./TaskComments.vue";
-defineProps<{ task?: Task }>();
+defineProps<{ task?: Task; compact?: boolean }>();
 const store = useTaskStore();
 const tab = ref("history");
 const progressPanel = ref<InstanceType<typeof TaskProgress>>();
@@ -22,14 +22,29 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
     aria-label="任务详情"
   >
     <template v-if="task">
-      <header class="due">
-        <Calendar /><span>{{
-          task.due ? dateLabel(task.due, store.today) : "未设置截止日期"
-        }}</span>
-        <template v-if="task.time"><Clock />{{ task.time }}</template>
-      </header>
-      <hr />
-      <h2>{{ task.title }}</h2>
+      <template v-if="compact && task.group"
+        ><p class="description">
+          负责人：{{ store.memberName(task.group.assignee) }} · 截止日期：{{
+            task.due ? dateLabel(task.due, store.today) : "未设置"
+          }}
+          {{ task.time }}
+        </p>
+        <p class="readonly-note">仅可查看他人的任务进度与评论。</p></template
+      ><template v-else
+        ><header class="due">
+          <Calendar /><span>{{
+            task.due ? dateLabel(task.due, store.today) : "未设置截止日期"
+          }}</span>
+          <template v-if="task.time"><Clock />{{ task.time }}</template>
+        </header>
+        <hr />
+        <h2>{{ task.title }}</h2>
+
+        <p v-if="task.group" class="description">
+          负责人：{{ store.memberName(task.group.assignee) }}
+          {{ canToggle(task) ? "" : " · 仅可查看他人的任务进度与评论" }}
+        </p>
+      </template>
       <p v-if="task.description" class="description">{{ task.description }}</p>
       <TaskProgress ref="progressPanel" :task="task" />
       <hr />
@@ -49,7 +64,14 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
           (!task.trashed && !task.group)
         "
       />
-      <el-tabs v-model="tab">
+      <template v-if="compact"
+        ><strong>进度记录</strong
+        ><TaskProgressHistory
+          :records="task.history"
+          :initial-note="task.progressNote" />
+        <hr />
+        <strong>任务评论</strong><TaskComments :task="task" /></template
+      ><el-tabs v-else v-model="tab">
         <el-tab-pane label="进度记录" name="history"
           ><TaskProgressHistory
             :records="task.history"
@@ -67,6 +89,11 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
   </aside>
 </template>
 <style scoped lang="scss">
+.readonly-note {
+  font-size: 12px;
+  color: #2372f7;
+}
+
 .task-detail {
   --el-color-primary: #2372f7;
 

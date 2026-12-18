@@ -2,11 +2,12 @@
 import { computed, ref, reactive } from "vue";
 import { ElMessage, type FormInstance } from "element-plus";
 import { useTaskStore } from "@/store/modules/tasks";
-import { progress, type Task } from "@/store/taskModel";
+import { canToggle, progress, type Task } from "@/store/taskModel";
 import TaskDialog from "./TaskDialog.vue";
-const props = defineProps<{ task: Task }>();
+const props = defineProps<{ task: Task; feedback?: boolean }>();
 defineEmits<{ close: [] }>();
 const store = useTaskStore();
+const comment = ref("");
 const form = ref<FormInstance>();
 const automatic = computed(() => props.task.steps.length > 0);
 const initial = progress(props.task);
@@ -31,6 +32,10 @@ async function submit() {
   const value = automatic.value ? progress(props.task) : Number(draft.value);
   const note = draft.note.trim();
   if (value === initial && note === oldNote) {
+    if (comment.value.trim() && canToggle(props.task)) {
+      store.comment(props.task.id, comment.value);
+      return true;
+    }
     ElMessage.info(
       automatic.value
         ? "请勾选学习子项更新进度，或填写进度说明"
@@ -42,13 +47,14 @@ async function submit() {
     ElMessage.warning("任务状态已变化，请重新打开");
     return false;
   }
+  if (comment.value.trim()) store.comment(props.task.id, comment.value);
   return true;
 }
 </script>
 <template>
   <TaskDialog
-    title="更新学习进度"
-    confirm-text="记录进度"
+    :title="feedback ? '任务进度反馈' : '更新学习进度'"
+    :confirm-text="feedback ? '提交反馈' : '记录进度'"
     progress
     :submit="submit"
     @close="$emit('close')"
@@ -60,11 +66,11 @@ async function submit() {
       hide-required-asterisk
       @submit.prevent
     >
-      <el-form-item label="学习任务"
+      <el-form-item :label="feedback ? '任务名称' : '学习任务'"
         ><el-input :model-value="task.title" readonly
       /></el-form-item>
       <el-form-item
-        label="当前进度"
+        :label="feedback ? '本人进度' : '当前进度'"
         prop="value"
         :rules="[
           {
@@ -94,13 +100,15 @@ async function submit() {
             : "无子项时可手动填写 0–100% 的整数。"
         }}
       </p>
-      <el-form-item label="进度说明"
+      <el-form-item :label="feedback ? '进度反馈' : '进度说明'"
         ><el-input
           v-model="draft.note"
           placeholder="请输入进度说明（选填）"
           @input="noteEdited = true"
       /></el-form-item>
-    </el-form>
+      <el-form-item v-if="feedback" label="任务评论"
+        ><el-input v-model="comment" placeholder="请输入评论" /></el-form-item
+    ></el-form>
   </TaskDialog>
 </template>
 <style scoped lang="scss">

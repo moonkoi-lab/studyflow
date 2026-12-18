@@ -21,7 +21,11 @@ export default {
       name: item.name,
       component: ["tasks", "search", "calendar"].includes(item.id)
         ? () => import("@/views/welcome/index.vue")
-        : Placeholder,
+        : item.id === "groups"
+          ? () => import("@/views/groups/index.vue")
+          : item.id === "statistics"
+            ? () => import("@/views/statistics/index.vue")
+            : Placeholder,
       meta: {
         title: item.title,
         roles: item.roles,
