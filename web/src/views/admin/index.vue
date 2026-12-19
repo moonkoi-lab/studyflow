@@ -9,6 +9,7 @@ import { rate } from "../statistics/statistics";
 import { useTaskStore } from "@/store/modules/tasks";
 import { useUserStore } from "@/store/modules/user";
 import { useAdmin } from "@/store/admin";
+import Maintenance from "./Maintenance.vue";
 import Users from "./Users.vue";
 const route = useRoute(),
   store = useTaskStore(),
@@ -82,7 +83,13 @@ const cards = computed(() => {
       </article>
     </TaskBoard>
     <Users v-else-if="route.name === 'AdminUsers'" />
-    <TaskBoard v-else :title="String(route.meta.title)" subtitle=""
+    <Maintenance
+      v-else-if="
+        route.name === 'AdminGroups' || route.name === 'AdminCategories'
+      "
+      :key="route.path"
+      :group="route.name === 'AdminGroups'"
+    /><TaskBoard v-else :title="String(route.meta.title)" subtitle=""
       ><el-empty description="该模块尚未开放"
     /></TaskBoard>
   </div>

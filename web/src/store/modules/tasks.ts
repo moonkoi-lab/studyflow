@@ -6,7 +6,8 @@ import { defineStore } from "pinia";
 import { useEventListener } from "@vueuse/core";
 import dayjs from "dayjs";
 import { useUserStore } from "./user";
-import { createTaskSnapshot } from "@/mocks/tasks";
+import type { MaintenanceDraft } from "../groupAccess";
+import { createCategories, createTaskSnapshot } from "@/mocks/tasks";
 import type { TaskMenuItem, CollectionKind } from "@/components/TaskMenu/types";
 import {
   actionsFor,
@@ -71,7 +72,10 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     { flush: "sync" }
   );
 
-  const access = groupAccess(() => user.username, today.value);
+  const catalog = ref(createCategories());
+  const validCategory = (id: string) =>
+    !id || catalog.value.some(c => c.id === id && c.enabled);
+  const access = groupAccess(() => user.username, today.value, validCategory);
   const tasks = computed(() => [
     ...snapshot.value.tasks,
     ...access.visible.value
@@ -113,7 +117,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       .map(t => (t.group ? (readonly(t) as Task) : t));
     return view === "week" ? result.sort(byDeadline) : result;
   }
-  const categories = computed(() => snapshot.value.categories);
+  const categories = computed(() => readonly(catalog.value));
   const lists = computed(
     () => snapshot.value.menu.sections.find(s => s.id === "lists")!.items
   );
@@ -208,6 +212,11 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   }
   function saveTask(draft: TaskDraft, view: string, id?: string) {
     const original = tasks.value.find(t => t.id === id);
+    if (
+      draft.categoryId !== original?.categoryId &&
+      !validCategory(draft.categoryId)
+    )
+      return false;
     if (id && (!original || !actionsFor(original).includes("edit")))
       return false;
     if (!id && ["trash", "completed", "assigned"].includes(view)) return false;
@@ -365,17 +374,52 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       content: content.trim()
     });
   }
+  const platformRows = computed(() =>
+    user.canAdmin
+      ? [
+          ...Array.from(accounts.value.values()).flatMap(a => a.tasks),
+          ...access.platform.value.tasks
+        ].filter(t => !t.trashed)
+      : []
+  );
   return {
     ...access.api,
+    managedCategories: computed(() =>
+      user.canAdmin
+        ? catalog.value.map(c => ({
+            ...c,
+            name: c.title,
+            leader: "",
+            count: platformRows.value.filter(t => t.categoryId === c.id).length
+          }))
+        : []
+    ),
+    maintainCategory({ id, name, description, enabled }: MaintenanceDraft) {
+      const title = name.trim();
+      if (
+        !user.canAdmin ||
+        !title ||
+        typeof enabled !== "boolean" ||
+        catalog.value.some(
+          c => c.id !== id && c.title.toLowerCase() === title.toLowerCase()
+        )
+      )
+        return false;
+      const fields = { title, description: description.trim(), enabled };
+      if (!id) catalog.value.push({ id: crypto.randomUUID(), ...fields });
+      else {
+        const c = catalog.value.find(c => c.id === id);
+        if (!c) return false;
+        Object.assign(c, fields);
+      }
+      return true;
+    },
     leadsGroup: (id: string) =>
       user.canAdmin && access.platform.value.leaders.has(id),
     platformTotals: computed(() => {
       if (!user.canAdmin) return;
-      const { groups, tasks: shared } = access.platform.value;
-      const rows = [
-        ...Array.from(accounts.value.values()).flatMap(a => a.tasks),
-        ...shared
-      ].filter(t => !t.trashed);
+      const { groups } = access.platform.value;
+      const rows = platformRows.value;
       return {
         groups,
         total: rows.length,

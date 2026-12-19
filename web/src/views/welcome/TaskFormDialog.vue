@@ -109,7 +109,9 @@ async function submit() {
           placeholder="请选择系统任务类别"
         >
           <el-option
-            v-for="category in store.categories"
+            v-for="category in store.categories.filter(
+              c => c.enabled || c.id === task?.categoryId
+            )"
             :key="category.id"
             :value="category.id"
             :label="category.title"

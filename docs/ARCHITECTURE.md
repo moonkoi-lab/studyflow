@@ -80,3 +80,7 @@ TaskDialog 复用弹窗布局和提交锁。TaskFormDialog 通过任务 Store �
 ## 管理后台前端
 
 沿用 Home 路由和 Workspace。router/adminPages.ts 维护菜单元数据，store/admin.ts 组合现有用户、任务与公告数据，提供后台查询与受保护的账号写操作。账号目录复用 mocks/groups.ts 的 people，凭据由 mocks/registration.ts 验证，资料由用户 Store 按用户名覆盖。任务 Store 聚合所有个人快照和唯一一份小组任务，仅向后台提供统计结果。当前仍为内存演示。
+
+## 第十四阶段 · 数据共享
+
+Maintenance.vue 按路由复用列表、草稿与 TaskDialog。groupAccess 共用建组、邀请码和组员数组，停用同步组任务只读标志，taskModel 统一限制操作。任务 Store 从 mocks/tasks.ts 初始化一份系统类别，个人快照保留任务、清单和标签。平台聚合复用未删除任务集合，页面仅接收数量。日历、搜索、任务表单和详情按同一任务与类别 ID 读取。个人统计仍排除小组任务。刷新重置内存数据。

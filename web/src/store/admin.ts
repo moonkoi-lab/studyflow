@@ -119,5 +119,5 @@ export function useAdmin() {
     ElMessage.success("用户信息已更新");
     return true;
   }
-  return { accounts, recent, save };
+  return { accounts, recent, save, allowed };
 }

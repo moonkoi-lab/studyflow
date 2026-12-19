@@ -42,9 +42,20 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
 
         <p v-if="task.group" class="description">
           负责人：{{ store.memberName(task.group.assignee) }}
-          {{ canToggle(task) ? "" : " · 仅可查看他人的任务进度与评论" }}
+          {{
+            task.group.frozen
+              ? " · 小组已停用，仅可查看"
+              : canToggle(task)
+                ? ""
+                : " · 仅可查看他人的任务进度与评论"
+          }}
         </p>
       </template>
+      <p v-if="task.categoryId" class="description">
+        任务类别：{{
+          store.categories.find(c => c.id === task.categoryId)?.title
+        }}
+      </p>
       <p v-if="task.description" class="description">{{ task.description }}</p>
       <TaskProgress ref="progressPanel" :task="task" />
       <hr />

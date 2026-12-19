@@ -2,7 +2,19 @@ import { useUserStore } from "./modules/user";
 import { computed, ref } from "vue";
 import { createGroupSample, people } from "@/mocks/groups";
 import { progress, type Task, type TaskDraft } from "./taskModel";
-export function groupAccess(current: () => string, today: string) {
+import { demoAccount, registered } from "@/mocks/registration";
+export interface MaintenanceDraft {
+  id: string;
+  name: string;
+  description: string;
+  leader: string;
+  enabled: boolean;
+}
+export function groupAccess(
+  current: () => string,
+  today: string,
+  validCategory: (id: string) => boolean
+) {
   const user = useUserStore();
   function person(id: string) {
     const p = people.find(p => p.id === id)!;
@@ -18,13 +30,16 @@ export function groupAccess(current: () => string, today: string) {
     data.value.groups.filter(g => g.members.includes(current()))
   );
   function managed(id: string) {
-    return mine.value.find(g => g.id === id && g.leader === current());
+    return mine.value.find(
+      g => g.enabled && g.id === id && g.leader === current()
+    );
   }
   const groups = computed(() =>
     mine.value.map(g => ({
       id: g.id,
       name: g.name,
       description: g.description,
+      enabled: g.enabled,
       leader: g.leader === current(),
       code: managed(g.id)?.code,
       members: g.members.map(id => ({
@@ -37,7 +52,15 @@ export function groupAccess(current: () => string, today: string) {
     data.value.tasks.filter(t => mine.value.some(g => g.id === t.group?.id))
   );
   function create(name: string, description: string) {
-    if (!name.trim() || !people.some(p => p.id === current()))
+    return insert(name, description, current(), true);
+  }
+  function insert(
+    name: string,
+    description: string,
+    leader: string,
+    enabled: boolean
+  ) {
+    if (!name.trim() || !people.some(p => p.id === current() && p.enabled))
       return "请输入有效的小组名称";
     let code: string;
     do {
@@ -51,14 +74,16 @@ export function groupAccess(current: () => string, today: string) {
       id: crypto.randomUUID(),
       name: name.trim(),
       description: description.trim(),
-      leader: current(),
-      members: [current()],
+      leader,
+      enabled,
+      members: [leader],
       code
     });
   }
   function join(code: string) {
     const g = data.value.groups.find(g => g.code === code.trim().toUpperCase());
-    if (!g || !people.some(p => p.id === current())) return "邀请码无效";
+    if (!g?.enabled || !people.some(p => p.id === current() && p.enabled))
+      return "邀请码无效";
     if (g.members.includes(current())) return "你已加入该小组";
     g.members.push(current());
   }
@@ -92,6 +117,7 @@ export function groupAccess(current: () => string, today: string) {
     g.members.splice(g.members.indexOf(uid), 1);
   }
   function assign(id: string, uid: string, draft: TaskDraft) {
+    if (!validCategory(draft.categoryId)) return "请选择有效类别";
     const g = managed(id);
     if (!g || !g.members.includes(uid)) return "仅组长可向当前组成员分配任务";
     if (!draft.title.trim() || draft.steps.some(s => !s.title.trim()))
@@ -120,17 +146,64 @@ export function groupAccess(current: () => string, today: string) {
   return {
     visible,
     platform: computed(() => ({
-      groups: data.value.groups.length,
+      groups: data.value.groups.filter(g => g.enabled).length,
       leaders: new Set(data.value.groups.map(g => g.leader)),
       tasks: data.value.tasks
     })),
     hasTask: (id: string) => data.value.tasks.some(t => t.id === id),
     api: {
+      managedGroups: computed(() =>
+        user.canAdmin
+          ? data.value.groups.map(g => {
+              const rows = data.value.tasks.filter(
+                t => !t.trashed && t.group?.id === g.id
+              );
+              return {
+                id: g.id,
+                name: g.name,
+                description: g.description,
+                enabled: g.enabled,
+                leader: g.leader,
+                leaderName: person(g.leader).name,
+                members: g.members.map(id => ({ id, name: person(id).name })),
+                count: rows.length,
+                done: rows.filter(t => progress(t) === 100).length
+              };
+            })
+          : []
+      ),
+      maintainGroup({
+        id,
+        name,
+        description,
+        leader,
+        enabled
+      }: MaintenanceDraft) {
+        if (!user.canAdmin || !name.trim() || typeof enabled !== "boolean")
+          return false;
+        const g = data.value.groups.find(g => g.id === id);
+        if (
+          !people.some(p => p.id === leader && p.enabled) ||
+          (!demoAccount(leader) && !registered(leader) && g?.leader !== leader)
+        )
+          return false;
+        if (!id) return !insert(name, description, leader, enabled);
+        if (!g || !g.members.includes(leader)) return false;
+        Object.assign(g, {
+          name: name.trim(),
+          description: description.trim(),
+          leader,
+          enabled
+        });
+        for (const t of data.value.tasks)
+          if (t.group?.id === id) t.group.frozen = !enabled;
+        return true;
+      },
       groupAccessStatus(id: string, manage: boolean) {
         const g = data.value.groups.find(g => g.id === id);
         if (!g) return "missing";
         return g.members.includes(current()) &&
-          (!manage || g.leader === current())
+          (!manage || (g.enabled && g.leader === current()))
           ? "allowed"
           : "denied";
       },

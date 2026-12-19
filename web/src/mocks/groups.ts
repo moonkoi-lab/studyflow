@@ -3,6 +3,7 @@ export interface Group {
   id: string;
   name: string;
   description: string;
+  enabled: boolean;
   code: string;
   leader: string;
   members: string[];
@@ -36,6 +37,7 @@ export function createGroupSample(today: string) {
       id: "english",
       name: "英语学习小组",
       description: "英语阅读与词汇练习",
+      enabled: true,
       code: "SF8K2M",
       leader: "leader",
       members: ["leader", "common", "lin", "chen", "zhou", "li03"]
@@ -44,6 +46,7 @@ export function createGroupSample(today: string) {
       id: "java",
       name: "Java 学习小组",
       description: "Java 基础与项目实践",
+      enabled: true,
       code: "JV6P3A",
       leader: "common",
       members: ["common", "leader", "chen", "lin"]
@@ -52,6 +55,7 @@ export function createGroupSample(today: string) {
       id: "paper",
       name: "毕业设计小组",
       description: "毕业设计与论文",
+      enabled: true,
       code: "BY9K7M",
       leader: "lin",
       members: ["lin", "zhou"]

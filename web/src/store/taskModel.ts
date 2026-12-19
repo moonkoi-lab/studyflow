@@ -27,7 +27,7 @@ export interface Task {
   listId: string;
   tags: string[];
   due?: string;
-  group?: { id: string; assignee: string };
+  group?: { id: string; assignee: string; frozen?: boolean };
   // 有子项时只用子项计算进度，否则使用手动百分比。
   time?: string;
   description?: string;
@@ -124,7 +124,7 @@ export type TaskAction = keyof typeof actionLabels;
 
 export function actionsFor(task: Task): TaskAction[] {
   if (task.group)
-    return task.group.assignee === useUserStore().username
+    return !task.group.frozen && task.group.assignee === useUserStore().username
       ? ["view", "update"]
       : ["view"];
   if (task.trashed) return ["restore", "purge"];
@@ -136,7 +136,8 @@ export function actionsFor(task: Task): TaskAction[] {
 export function canToggle(task: Task) {
   return (
     !task.trashed &&
-    (!task.group || task.group.assignee === useUserStore().username)
+    (!task.group ||
+      (!task.group.frozen && task.group.assignee === useUserStore().username))
   );
 }
 

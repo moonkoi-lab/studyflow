@@ -36,13 +36,14 @@ const group = computed(() =>
 );
 const managed = computed(() =>
   group.value
-    ? group.value.leader
+    ? group.value.leader && group.value.enabled
       ? group.value
       : undefined
-    : store.groups.find(g => g.leader)
+    : store.groups.find(g => g.leader && g.enabled)
 );
 const managing = computed(
-  () => group.value?.leader && route.query.tab === "members"
+  () =>
+    group.value?.enabled && group.value.leader && route.query.tab === "members"
 );
 function go(id?: string, members = false) {
   router.push({
@@ -236,16 +237,23 @@ async function copy(code: string) {
     <TaskBoard
       v-else
       :title="group.name"
-      :subtitle="'当前身份：' + (group.leader ? '小组组长' : '普通成员')"
+      :subtitle="
+        !group.enabled
+          ? '已停用 · 仅可查看'
+          : '当前身份：' + (group.leader ? '小组组长' : '普通成员')
+      "
       :aria-description="group.description"
     >
-      <div v-if="group.leader" class="board-tools">
+      <div v-if="group.leader && group.enabled" class="board-tools">
         <el-button type="primary" @click="assigning = true"
           ><Plus />分配任务</el-button
         >
         <el-button @click="go(group.id, true)">成员管理</el-button
         ><span class="code">邀请码：{{ group.code }}</span
         ><el-button @click="copy(group.code!)">复制</el-button>
+      </div>
+      <div v-else-if="!group.enabled" class="board-tools">
+        <el-tag type="warning">停用</el-tag>仅可查看历史任务及评论
       </div>
       <div v-else class="board-tools">
         <el-tag>普通成员</el-tag>仅能更新本人任务及查看组内公开进度

@@ -160,3 +160,7 @@
 ## 第十三阶段 · 画板 26、27、28、43、46
 
 /admin 使用 StudyMenu、TaskBoard 和共用统计卡片。/admin/users 搜索栏、状态标签及表格复用 Element Plus。按画板示例每页 5 条，单页只显示计数，多页显示分页控件。编辑复用 520px TaskDialog，按 DEC-009 新增时增加两项。组长按关系展示，编辑只提供平台角色。/admin/groups、/admin/categories、/admin/announcements、/admin/statistics 显示未开放提示。
+
+## 第十四阶段 · 画板 29–32、46
+
+2026-12-19 经 Figma MCP 核对五个节点。沿用后台导航和 TaskBoard，查询框分别宽 330、300px，原生表格按五条分页，单页隐藏分页器。TaskDialog 宽 520px，组长与状态为下拉选择。画板未提供管理员详情，按 DEC-010 用只读描述列表补充。见[实际截图](TESTING.md)。

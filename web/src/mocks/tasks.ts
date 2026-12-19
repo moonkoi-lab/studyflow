@@ -6,11 +6,6 @@ export function createTaskSnapshot(today: string) {
   // 避免演示时间晚于用户实际操作。
   const sampleTime = (time: string) =>
     Math.min(Date.now() - 60000, new Date(today + "T" + time).getTime());
-  const categories = [
-    { id: "language", title: "语言学习" },
-    { id: "coding", title: "编程学习" },
-    { id: "thesis", title: "毕业设计" }
-  ];
   const tasks: Task[] = [
     {
       id: "lesson",
@@ -124,5 +119,20 @@ export function createTaskSnapshot(today: string) {
     for (const item of section.items)
       item.created = localDate(today, section.id === "lists" ? -16 : -15);
   }
-  return { tasks, categories, menu };
+  return { tasks, menu };
 }
+
+export const createCategories = () =>
+  [
+    { id: "language", title: "语言学习" },
+    { id: "coding", title: "编程学习" },
+    { id: "thesis", title: "毕业设计" }
+  ].map((c, i) => ({
+    ...c,
+    enabled: true,
+    description: [
+      "英语、日语等语言课程",
+      "计算机编程与项目实践",
+      "毕业设计与论文撰写"
+    ][i]
+  }));
