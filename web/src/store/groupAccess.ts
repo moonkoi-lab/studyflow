@@ -8,7 +8,7 @@ export function groupAccess(current: () => string, today: string) {
     const p = people.find(p => p.id === id)!;
     const changes = user.profiles[id];
     return {
-      ...p,
+      id: p.id,
       name: changes?.name ?? p.name,
       avatar: changes?.avatar ?? p.avatar
     };
@@ -119,7 +119,21 @@ export function groupAccess(current: () => string, today: string) {
   }
   return {
     visible,
+    platform: computed(() => ({
+      groups: data.value.groups.length,
+      leaders: new Set(data.value.groups.map(g => g.leader)),
+      tasks: data.value.tasks
+    })),
+    hasTask: (id: string) => data.value.tasks.some(t => t.id === id),
     api: {
+      groupAccessStatus(id: string, manage: boolean) {
+        const g = data.value.groups.find(g => g.id === id);
+        if (!g) return "missing";
+        return g.members.includes(current()) &&
+          (!manage || g.leader === current())
+          ? "allowed"
+          : "denied";
+      },
       groups,
       create,
       join,

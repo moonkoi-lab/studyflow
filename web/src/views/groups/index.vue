@@ -62,7 +62,7 @@ watch(
         (route.query.tab === "members" && !managing.value))
     ) {
       ElMessage.warning("无权访问该小组或成员管理");
-      router.replace("/groups");
+      router.replace("/access-denied");
     }
   },
   { immediate: true }

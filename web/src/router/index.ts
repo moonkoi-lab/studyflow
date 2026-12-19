@@ -1,3 +1,6 @@
+import { useUserStore } from "@/store/modules/user";
+import { useTaskStore } from "@/store/modules/tasks";
+import { registered, demoAccount } from "@/mocks/registration";
 // import "@/utils/sso";
 import Cookies from "js-cookie";
 import { getConfig } from "@/config";
@@ -32,6 +35,7 @@ import {
 } from "vue-router";
 import {
   type DataInfo,
+  getToken,
   userKey,
   removeToken,
   multipleTabsKey
@@ -115,7 +119,7 @@ export function resetRouter() {
 }
 
 /** 路由白名单 */
-const whiteList = ["/login"];
+const whiteList = ["/login", "/register"];
 
 const { VITE_HIDE_HOME } = import.meta.env;
 
@@ -143,18 +147,51 @@ router.beforeEach((to: ToRouteType, _from, next) => {
       else document.title = item.meta.title as string;
     });
   }
-  /** 如果已经登录并存在登录信息后不能跳转到路由白名单，而是继续保持在当前页面 */
-  function toCorrectRoute() {
-    whiteList.includes(to.fullPath) ? next(_from.fullPath) : next();
+  let token: DataInfo<number> | undefined;
+  try {
+    token = getToken();
+  } catch {
+    removeToken();
   }
-  if (Cookies.get(multipleTabsKey) && userInfo) {
+  const user = useUserStore();
+  if (
+    user.account?.enabled &&
+    user.username === userInfo?.username &&
+    Cookies.get(multipleTabsKey) &&
+    userInfo?.username &&
+    token?.accessToken &&
+    token.expires > Date.now() &&
+    userInfo.expires > Date.now() &&
+    (demoAccount(userInfo.username) || registered(userInfo.username))
+  ) {
+    if (whiteList.includes(to.matched.at(-1)?.path ?? to.path))
+      return next(
+        _from.name && !whiteList.includes(_from.path) ? _from.fullPath : "/"
+      );
+    if (to.meta.activePath === "/admin" && !user.canAdmin)
+      return next("/access-denied");
     // 无权限跳转403页面
     if (to.meta?.roles && !isOneOfArray(to.meta?.roles, userInfo?.roles)) {
       return next({ path: "/access-denied" });
     }
+    if (to.name === "StudyGroups" || to.name === "Welcome") {
+      const tasks = useTaskStore();
+      const result =
+        to.name === "StudyGroups" &&
+        (to.query.group !== undefined || to.query.tab === "members")
+          ? tasks.groupAccessStatus(
+              String(to.query.group),
+              to.query.tab === "members"
+            )
+          : to.name === "Welcome" && to.query.taskId !== undefined
+            ? tasks.taskAccess(String(to.query.taskId))
+            : "allowed";
+      if (result !== "allowed")
+        return next(result === "missing" ? "/error/404" : "/access-denied");
+    }
     // 开启隐藏首页后在浏览器地址栏手动输入首页welcome路由则跳转到404页面
     if (VITE_HIDE_HOME === "true" && to.fullPath === "/welcome") {
-      next({ path: "/error/404" });
+      return next({ path: "/error/404" });
     }
     if (_from?.name) {
       // name为超链接
@@ -162,7 +199,7 @@ router.beforeEach((to: ToRouteType, _from, next) => {
         openLink(to?.name as string);
         NProgress.done();
       } else {
-        toCorrectRoute();
+        next();
       }
     } else {
       // 刷新
@@ -202,19 +239,12 @@ router.beforeEach((to: ToRouteType, _from, next) => {
           if (isAllEmpty(to.name)) router.push(to.fullPath);
         });
       }
-      toCorrectRoute();
-    }
-  } else {
-    if (to.path !== "/login") {
-      if (whiteList.indexOf(to.path) !== -1) {
-        next();
-      } else {
-        removeToken();
-        next({ path: "/login" });
-      }
-    } else {
       next();
     }
+  } else {
+    removeToken();
+    if (whiteList.includes(to.matched.at(-1)?.path ?? to.path)) next();
+    else next({ path: "/login", replace: true });
   }
 });
 

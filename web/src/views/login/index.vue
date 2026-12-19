@@ -7,10 +7,7 @@ import type { FormInstance } from "element-plus";
 import { useLayout } from "@/layout/hooks/useLayout";
 import { useUserStoreHook } from "@/store/modules/user";
 import { initRouter, getTopMenu } from "@/router/utils";
-import cap from "@/assets/login/studyflow/graduation-cap.svg?url";
-import separator from "@/assets/login/studyflow/separator.svg?url";
-import wordmark from "@/assets/login/studyflow/wordmark.svg?url";
-
+import Brand from "./Brand.vue";
 defineOptions({ name: "Login" });
 
 const router = useRouter();
@@ -45,17 +42,13 @@ const onLogin = async () => {
   }
 };
 
-const onRegister = () => ElMessage.info("注册功能暂未开放");
+const onRegister = () => router.push("/register");
 </script>
 
 <template>
   <div class="studyflow-login">
     <header class="login-header">
-      <div class="login-logo" role="img" aria-label="学序 StudyFlow">
-        <img class="logo-cap" :src="cap" alt="" />
-        <img class="logo-separator" :src="separator" alt="" />
-        <img class="logo-wordmark" :src="wordmark" alt="" />
-      </div>
+      <Brand />
       <div class="register-entry">
         <span>还没有账号？</span>
         <el-button class="register-button" type="primary" @click="onRegister">

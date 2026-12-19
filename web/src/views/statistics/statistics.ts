@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { localDate, taskStatus, type Task } from "@/store/taskModel";
 import type { TaskMenuItem } from "@/components/TaskMenu/types";
-const rate = (value: number, total: number) =>
+export const rate = (value: number, total: number) =>
   total ? Math.round((value * 100) / total) : 0;
 export function summarize(
   tasks: Task[],

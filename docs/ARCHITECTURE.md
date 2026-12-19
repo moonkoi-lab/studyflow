@@ -69,10 +69,14 @@ Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plu
 
 二级 TaskMenu 通过 props 接收展示类型，Workspace 从 useTaskStore 取得菜单和计数。选择保存在 /welcome 的 task 查询参数，刷新仍可恢复；非法值回退“所有”。组件发出 select/action 事件，不直接引用 Mock，不定义后端路径。未来通过替换数据提供层接入已确认的接口。
 
-任务列表和二级菜单共用 src/store/modules/tasks.ts 的 Pinia 状态。src/mocks/tasks.ts 组合任务和 taskMenu.ts 的清单、标签与菜单元数据。src/store/taskModel.ts 集中处理筛选、权限与进度。页面通过 Store 读取、修改任务，selectedId 供详情使用，URL 的 task 参数只标识视图。刷新和账号切换会重置示例，未来由数据访问层换接真实接口。
+任务列表和二级菜单共用 src/store/modules/tasks.ts 的 Pinia 状态。src/mocks/tasks.ts 组合任务和 taskMenu.ts 的清单、标签与菜单元数据。src/store/taskModel.ts 集中处理筛选、权限与进度。页面通过 Store 读取、修改任务，selectedId 供详情使用，URL 的 task 参数只标识视图。刷新会重置示例，同一次运行内按账号切换独立个人任务快照，未来由数据访问层换接真实接口。
 
 右侧 TaskDetail 从当前筛选集合按 selectedId 获取同一任务引用。切换任务按 ID 重建详情，重置临时编辑、评论草稿与滚动位置。子项使用稳定 ID、标题和完成标记。任务 Store 统一处理写入与历史，主任务完成快照只保留未完成子项 ID 及手动进度，避免恢复时覆盖改名。列表、计数、详情和后续统计共用 taskModel 的 progress 与 taskStatus。评论与进度历史保存在对应任务内，仅内存演示。
 
 TaskDialog 复用弹窗布局和提交锁。TaskFormDialog 通过任务 Store 的 draftFor 复制标签和子项，和快捷新增共用 saveTask。类别选项来自任务 Mock，清单、标签来自原菜单，新增标签仅在保存时写入。TaskProgressDialog 调用 record，进度变动沿用 changeProgress。弹窗只维护临时草稿，不复制任务集合。
 
 第六阶段沿用 /welcome 的 task 查询参数，manage 打开清单和标签管理。/search 使用原一级路由和同一任务页面。TaskBoard 负责表格布局，TaskFilter 维护临时条件，TaskTable 和 TaskCollections 展示派生结果。taskModel 的 matches、passesFilter、byDeadline 处理日期和筛选，Store 在本地午夜和窗口恢复时刷新日期。管理操作按 ID 维护原菜单及任务关联，所有查询共用账号快照。
+
+## 管理后台前端
+
+沿用 Home 路由和 Workspace。router/adminPages.ts 维护菜单元数据，store/admin.ts 组合现有用户、任务与公告数据，提供后台查询与受保护的账号写操作。账号目录复用 mocks/groups.ts 的 people，凭据由 mocks/registration.ts 验证，资料由用户 Store 按用户名覆盖。任务 Store 聚合所有个人快照和唯一一份小组任务，仅向后台提供统计结果。当前仍为内存演示。

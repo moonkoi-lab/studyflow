@@ -1,79 +1,60 @@
 <script setup lang="ts">
-import { useRouter } from "vue-router";
-import noAccess from "@/assets/status/403.svg?component";
-
-defineOptions({
-  name: "403"
-});
-
-const router = useRouter();
+import Brand from "../login/Brand.vue";
+import denied from "@/assets/status/access-denied.png";
 </script>
-
 <template>
-  <div
-    class="flex flex-col md:flex-row justify-center items-center min-h-full w-full p-4 md:p-0"
-  >
-    <noAccess />
-    <div class="mt-8 md:ml-12 md:mt-0 text-center md:text-left">
-      <p
-        v-motion
-        class="font-medium text-4xl mb-4! dark:text-white"
-        :initial="{
-          opacity: 0,
-          y: 100
-        }"
-        :enter="{
-          opacity: 1,
-          y: 0,
-          transition: {
-            delay: 80
-          }
-        }"
+  <main class="denied">
+    <header><Brand /></header>
+    <section>
+      <img :src="denied" width="168" height="168" alt="" />
+      <h1>暂无访问权限</h1>
+      <p>当前账号无权访问此页面，请联系管理员。</p>
+      <el-button type="primary" @click="$router.replace('/')"
+        >返回首页</el-button
       >
-        403
-      </p>
-      <p
-        v-motion
-        class="text-xl mb-4! text-gray-500"
-        :initial="{
-          opacity: 0,
-          y: 100
-        }"
-        :enter="{
-          opacity: 1,
-          y: 0,
-          transition: {
-            delay: 120
-          }
-        }"
-      >
-        抱歉，你无权访问该页面
-      </p>
-      <el-button
-        v-motion
-        type="primary"
-        class="block mx-auto md:inline-block md:mx-0"
-        :initial="{
-          opacity: 0,
-          y: 100
-        }"
-        :enter="{
-          opacity: 1,
-          y: 0,
-          transition: {
-            delay: 160
-          }
-        }"
-        @click="router.push('/')"
-      >
-        返回首页
-      </el-button>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>
+<style scoped lang="scss">
+.denied {
+  --el-color-primary: #2372f7;
 
-<style scoped>
-.main-content {
-  margin: 0 !important;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  min-height: 100dvh;
+  font-family: "Noto Sans SC", sans-serif;
+  background: white;
+}
+
+header {
+  padding: 30px;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  min-height: 300px;
+}
+
+h1 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+  color: #20232a;
+}
+
+p {
+  font-size: 14px;
+  line-height: 17px;
+  color: #7d8591;
+}
+
+.el-button {
+  width: 120px;
+  height: 36px;
+  font-size: 12px;
+  font-weight: 700;
 }
 </style>

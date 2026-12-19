@@ -98,6 +98,18 @@ watch(
   },
   { immediate: true }
 );
+watch(
+  () => route.query.taskId,
+  id => {
+    if (
+      route.path === "/welcome" &&
+      typeof id === "string" &&
+      store.taskAccess(id) === "allowed"
+    )
+      store.selectedId = id;
+  },
+  { immediate: true }
+);
 function created() {
   draft.value = "";
   filter.value = emptyFilter();

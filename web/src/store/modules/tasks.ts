@@ -1,3 +1,5 @@
+import { people } from "@/mocks/groups";
+import { demoAccount } from "@/mocks/registration";
 import { groupAccess } from "../groupAccess";
 import { computed, readonly, ref, watch, onScopeDispose } from "vue";
 import { defineStore } from "pinia";
@@ -37,14 +39,32 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   onScopeDispose(() => window.clearTimeout(midnight));
   useEventListener(window, "focus", refreshDay);
   useEventListener(document, "visibilitychange", refreshDay);
-  const snapshot = ref(createTaskSnapshot(today.value));
+  const accounts = ref(
+    new Map<string, ReturnType<typeof createTaskSnapshot>>()
+  );
+  for (const { id } of people)
+    if (demoAccount(id))
+      accounts.value.set(id, createTaskSnapshot(today.value));
+  function accountTasks() {
+    const id = user.username;
+    const saved = accounts.value.get(id);
+    if (saved) return saved;
+    const data = createTaskSnapshot(today.value);
+    if (!demoAccount(id)) {
+      data.tasks = [];
+      for (const section of data.menu.sections) section.items = [];
+    }
+    if (id) accounts.value.set(id, data);
+    return data;
+  }
+  const snapshot = ref(accountTasks());
   const collapsed = ref(false);
   const selectedId = ref<string>();
   watch(
     () => user.username,
     () => {
       today.value = dayjs().format("YYYY-MM-DD");
-      snapshot.value = createTaskSnapshot(today.value);
+      snapshot.value = accountTasks();
       selectedId.value = undefined;
       collapsed.value = false;
     },
@@ -347,6 +367,33 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   }
   return {
     ...access.api,
+    leadsGroup: (id: string) =>
+      user.canAdmin && access.platform.value.leaders.has(id),
+    platformTotals: computed(() => {
+      if (!user.canAdmin) return;
+      const { groups, tasks: shared } = access.platform.value;
+      const rows = [
+        ...Array.from(accounts.value.values()).flatMap(a => a.tasks),
+        ...shared
+      ].filter(t => !t.trashed);
+      return {
+        groups,
+        total: rows.length,
+        done: rows.filter(t => progress(t) === 100).length
+      };
+    }),
+    taskAccess(id: string) {
+      if (tasks.value.some(t => t.id === id && !t.trashed)) return "allowed";
+      return access.hasTask(id) ||
+        Array.from(accounts.value.values()).some(a =>
+          a.tasks.some(t => t.id === id && !t.trashed)
+        ) ||
+        createTaskSnapshot(today.value).tasks.some(
+          t => t.id === id && !t.trashed
+        )
+        ? "denied"
+        : "missing";
+    },
     today,
     menu,
     collapsed,

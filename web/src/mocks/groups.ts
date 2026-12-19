@@ -7,23 +7,29 @@ export interface Group {
   leader: string;
   members: string[];
 }
-export const people = [
-  ["leader", "演示组长"],
-  ["common", "演示学习者"],
-  ["admin", "小铭"],
-  ["lin", "小林"],
-  ["chen", "小陈"],
-  ["zhou", "小周"],
-  ["wang01", "小王"],
-  ["zhao02", "小赵"],
-  ["li03", "小李"]
-].map(([id, name]) => ({
-  id,
-  name,
-  avatar: ["common", "leader", "admin"].includes(id)
-    ? "/mock/studyflow-avatar.png"
-    : ""
-}));
+import { reactive } from "vue";
+export const people = reactive(
+  [
+    ["leader", "演示组长"],
+    ["common", "演示学习者"],
+    ["admin", "小铭"],
+    ["lin", "小林"],
+    ["chen", "小陈"],
+    ["zhou", "小周"],
+    ["wang01", "小王"],
+    ["zhao02", "小赵"],
+    ["li03", "小李"]
+  ].map(([id, name]) => ({
+    id,
+    name,
+    role: (id === "admin" ? "ADMIN" : "LEARNER") as "ADMIN" | "LEARNER",
+    enabled: true,
+    joined: id === "admin" ? "2026-12-01" : "2026-12-03",
+    avatar: ["common", "leader", "admin"].includes(id)
+      ? "/mock/studyflow-avatar.png"
+      : ""
+  }))
+);
 export function createGroupSample(today: string) {
   const groups: Group[] = [
     {

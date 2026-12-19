@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import dayjs from "dayjs";
 import StudyMenu from "../welcome/StudyMenu.vue";
 import TaskBoard from "../welcome/TaskBoard.vue";
+import StatisticsCards from "./StatisticsCards.vue";
 import StudyChart from "./StudyChart.vue";
 import { summarize } from "./statistics";
 import { useTaskStore } from "@/store/modules/tasks";
@@ -86,13 +87,7 @@ const distribution = computed(() => ({
           >最近{{ n }}天</el-button
         >
       </div>
-      <div class="cards">
-        <article v-for="[name, value, hint] in cards" :key="name">
-          <span>{{ name }}</span
-          ><strong>{{ value }}</strong
-          ><small>{{ hint }}</small>
-        </article>
-      </div>
+      <StatisticsCards :cards="cards" />
       <div class="middle">
         <article>
           <h2>最近{{ period }}天完成趋势</h2>
@@ -200,33 +195,6 @@ h2 {
   color: #202329;
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-
-  article {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    height: 106px;
-    padding: 14px;
-    font-size: 12px;
-    line-height: 16px;
-    color: #858c99;
-  }
-
-  strong {
-    font-size: 25px;
-    line-height: 30px;
-    color: #202329;
-  }
-
-  small {
-    font-size: 11px;
-  }
-}
-
 .middle {
   display: grid;
   grid-template-columns: 640fr 450fr;
@@ -324,10 +292,6 @@ h2 {
     article {
       height: 292px;
     }
-  }
-
-  .cards {
-    grid-template-columns: 1fr 1fr;
   }
 
   .distribution {

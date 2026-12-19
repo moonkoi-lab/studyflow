@@ -35,7 +35,7 @@ class PureHttp {
   }
 
   /** `token`过期后，暂存待执行的请求 */
-  private static requests = [];
+  private static requests: Array<(token?: string) => void> = [];
 
   /** 防止重复刷新`token` */
   private static isRefreshing = false;
@@ -48,8 +48,9 @@ class PureHttp {
 
   /** 重连原始请求 */
   private static retryOriginalRequest(config: PureHttpRequestConfig) {
-    return new Promise(resolve => {
-      PureHttp.requests.push((token: string) => {
+    return new Promise((resolve, reject) => {
+      PureHttp.requests.push((token?: string) => {
+        if (!token) return reject(new Error("登录状态失效"));
         config.headers["Authorization"] = formatToken(token);
         resolve(config);
       });
@@ -85,10 +86,16 @@ class PureHttp {
                     useUserStoreHook()
                       .handRefreshToken({ refreshToken: data.refreshToken })
                       .then(res => {
+                        if (!res.success || !res.data?.accessToken)
+                          throw new Error("刷新失败");
                         const token = res.data.accessToken;
                         config.headers["Authorization"] = formatToken(token);
                         PureHttp.requests.forEach(cb => cb(token));
                         PureHttp.requests = [];
+                      })
+                      .catch(() => {
+                        PureHttp.requests.splice(0).forEach(cb => cb());
+                        useUserStoreHook().logOut();
                       })
                       .finally(() => {
                         PureHttp.isRefreshing = false;
@@ -131,6 +138,14 @@ class PureHttp {
       },
       (error: PureHttpError) => {
         const $error = error;
+        const url = error.config?.url;
+        if (url !== "/login" && url !== "/refresh-token") {
+          if (error.response?.status === 401) useUserStoreHook().logOut();
+          if (error.response?.status === 403)
+            void import("@/router").then(({ default: router }) =>
+              router.replace("/access-denied")
+            );
+        }
         $error.isCancelRequest = Axios.isCancel($error);
         // 所有的响应异常 区分来源为取消请求/非取消请求
         return Promise.reject($error);

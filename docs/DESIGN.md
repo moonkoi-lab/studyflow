@@ -77,7 +77,7 @@
 
 | 范围               | 当前代码/证据                                                                                                       | 边界                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| 登录 01            | [页面](../web/src/views/login/index.vue)、[样式](../web/src/style/login.scss)、[历史验收与截图](ui/login/README.md) | 有副标题、账号/密码表单及注册提示；真实后端和注册尚未完成     |
+| 登录 01            | [页面](../web/src/views/login/index.vue)、[样式](../web/src/style/login.scss)、[历史验收与截图](ui/login/README.md) | 注册入口跳转 /register，真实认证待开发     |
 | Logo 与字体        | [资源来源及许可](../web/src/assets/login/studyflow/README.md)                                                       | 原始 Logo SVG；字体为登录静态文字子集，新增文案需复核字形覆盖 |
 | 首页/布局/网站标识 | web/src/views/welcome、web/src/layout、web/public                                                                   | 一级导航使用独立外壳，学习任务显示列表与右侧详情              |
 | 错误与权限演示     | web/src/views/error、web/src/views/permission                                                                       | 模板功能，不等于 Figma 43 或业务权限验收                      |
@@ -88,7 +88,7 @@
 
 - F-05 标签分类与 F-13 系统类别不同；清单也不自动等于类别，见 DEC-P04。
 - 公告、评论及管理端统计属于学校必做，不能因当前未开发或画板不完整而省略。
-- 垃圾桶保留期限、反馈与设置的范围，以及是否开放注册，分别见 DEC-P11 / DEC-P02。
+- 垃圾桶保留期限、反馈与设置的范围，以及正式注册策略，分别见 DEC-P11 / DEC-P02。
 - 历史交接中的下拉箭头、密码可见性、管理端分页仍需在对应开发任务中复核。
 - 完成率、趋势、状态分组等必须按确认的数据口径展示。图中示例数字、成员和任务不得作为正式业务默认数据。
 - 无画板覆盖的必做流程记录为设计缺口，向用户确认，不自行制作新的 Figma 页面或增加业务规则。
@@ -152,3 +152,11 @@
 ## 第十一阶段 · 系统公告
 
 画板 [24](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3313) 与交接 46。/announcements 复用 StudyMenu 与 TaskBoard。表头 40px、行高 84px、状态标签 78 × 26px。表下间隔 16px 展示最新公告，详情最小高度 160px、内边距 18px、圆角 8px，允许长文换行增高。无角标和详情弹窗。
+
+## 第十二阶段 · 注册和 403
+
+画板 01、37、43、46。登录、注册和 403 共用 Brand 及现有 Logo。注册卡片 376 × 432，输入和按钮高 40px。沿用 Element Plus 的密码可见性控制。403 复用原页面和 Figma 17:253 的 168 × 168 透明插画，返回首页使用根路由。404 保留原组件。
+
+## 第十三阶段 · 画板 26、27、28、43、46
+
+/admin 使用 StudyMenu、TaskBoard 和共用统计卡片。/admin/users 搜索栏、状态标签及表格复用 Element Plus。按画板示例每页 5 条，单页只显示计数，多页显示分页控件。编辑复用 520px TaskDialog，按 DEC-009 新增时增加两项。组长按关系展示，编辑只提供平台角色。/admin/groups、/admin/categories、/admin/announcements、/admin/statistics 显示未开放提示。

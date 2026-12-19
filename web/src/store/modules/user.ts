@@ -1,3 +1,5 @@
+import { people } from "@/mocks/groups";
+import { demoAccount, verify } from "@/mocks/registration";
 import { defineStore } from "pinia";
 import {
   type userType,
@@ -7,12 +9,7 @@ import {
   routerArrays,
   storageLocal
 } from "../utils";
-import {
-  type UserResult,
-  type RefreshTokenResult,
-  getLogin,
-  refreshTokenApi
-} from "@/api/user";
+import { type RefreshTokenResult, getLogin, refreshTokenApi } from "@/api/user";
 import { useMultiTagsStoreHook } from "./multiTags";
 import { type DataInfo, setToken, removeToken, userKey } from "@/utils/auth";
 
@@ -41,6 +38,14 @@ export const useUserStore = defineStore("pure-user", {
     loginDay: 7
   }),
   getters: {
+    account: state => people.find(p => p.id === state.username),
+    canAdmin(): boolean {
+      return (
+        !!this.account?.enabled &&
+        this.account.role === "ADMIN" &&
+        this.roles.includes("admin")
+      );
+    },
     profile(state) {
       const changes = state.profiles[state.username];
       return {
@@ -94,17 +99,34 @@ export const useUserStore = defineStore("pure-user", {
       this.loginDay = Number(value);
     },
     /** 登入 */
-    async loginByUsername(data) {
-      return new Promise<UserResult>((resolve, reject) => {
-        getLogin(data)
-          .then(data => {
-            if (data?.success) setToken(data.data);
-            resolve(data);
-          })
-          .catch(error => {
-            reject(error);
-          });
-      });
+    async loginByUsername(data: { username: string; password: string }) {
+      const id = data.username;
+      const account = people.find(p => p.id === id);
+      if (!account?.enabled) return { success: false };
+      const demo = demoAccount(id);
+      if (!demo && !(await verify(id, data.password)))
+        return { success: false };
+      const result = await getLogin(demo ? data : { username: id });
+      if (result.success) {
+        if (!account.enabled) return { success: false };
+        Object.assign(result.data, {
+          username: id,
+          nickname: this.profiles[id]?.name ?? account.name,
+          avatar: account.avatar,
+          roles:
+            account.role === "ADMIN"
+              ? ["admin"]
+              : id === "leader"
+                ? ["common", "mock-group-leader"]
+                : ["common"],
+          permissions:
+            account.role === "ADMIN"
+              ? ["*:*:*"]
+              : ["permission:btn:add", "permission:btn:edit"]
+        });
+        setToken(result.data);
+      }
+      return result;
     },
     /** 前端登出（不调用接口） */
     logOut() {

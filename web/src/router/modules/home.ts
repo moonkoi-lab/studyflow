@@ -2,8 +2,10 @@ import {
   primaryNavigationItems,
   accountNavigationItems
 } from "@/layout/components/primary-navigation/navigation";
+import { adminPages } from "../adminPages";
 const Layout = () => import("@/layout/index.vue");
-const Placeholder = () => import("@/views/navigation-placeholder/index.vue");
+
+const Admin = () => import("@/views/admin/index.vue");
 
 export default {
   path: "/",
@@ -27,11 +29,22 @@ export default {
             ? () => import("@/views/statistics/index.vue")
             : item.id === "announcements"
               ? () => import("@/views/announcements/index.vue")
-              : Placeholder,
+              : Admin,
       meta: {
         title: item.title,
         roles: item.roles,
         activePath: item.path,
+        primaryNavigation: true
+      }
+    })),
+    ...adminPages.slice(1).map(page => ({
+      path: page.path,
+      name: page.name,
+      component: Admin,
+      meta: {
+        title: page.text,
+        roles: ["admin"],
+        activePath: "/admin",
         primaryNavigation: true
       }
     })),

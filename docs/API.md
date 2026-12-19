@@ -8,7 +8,7 @@
 
 | 方法与路径（现有代码） | 调用位置                            | 请求 / 响应现状                                                                                               | 限制                                              |
 | ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| POST /login            | src/api/user.ts、登录页             | 页面传 username/password；响应 success、data，含用户资料、roles/permissions、accessToken/refreshToken/expires | Mock 按用户名分支，未验证密码；无真实三类业务身份 |
+| POST /login            | src/api/user.ts、登录页             | 演示账号传 username/password，注册账号在本地验证后仅传 username；响应 success、data，含用户资料、roles/permissions、accessToken/refreshToken/expires | Mock 按用户名分支，未验证密码；无真实三类业务身份 |
 | POST /refresh-token    | src/api/user.ts、Store、HTTP 拦截器 | 传 refreshToken；响应 success、data 中的 Token/过期时间                                                       | Mock 仅判断字段存在，不能证明有效会话/刷新安全性  |
 | GET /get-async-routes  | src/api/routes.ts、router/utils.ts  | 响应 success 和 data 路由数组                                                                                 | Mock 返回模板权限演示路由，不是已实现管理端       |
 
@@ -20,7 +20,7 @@
 
 - 请求白名单是 /login、/refresh-token；其他请求在存在有效 Token 时附带 Bearer Authorization。
 - Token 相关信息写入 authorized-token Cookie，用户/角色等信息写入 user-info 本地存储，并有 multiple-tabs 标识；这是当前实现，不是对最终安全策略的批准。
-- Token 过期会通过现有 Store 尝试刷新并重放排队请求。刷新失败时队列如何拒绝/清理尚需验证，见 TASKS I-03。
+- Token 过期会通过现有 Store 尝试刷新并重放排队请求。第十二阶段已验证刷新请求返回 401 时两个等待请求均被拒绝并登出。
 - 当前 Store 登出清理本地状态并重置路由，没有服务端注销 API。
 - 请求异常当前向调用方 reject，登录页显示 ElMessage；全局 401/403、业务错误、刷新失败与会话失效策略尚未统一确认。
 - 不在文档、日志或截图中记录真实密码和完整 Token；本文件不复制演示 Token 值。
@@ -43,3 +43,5 @@
 确认契约 → 在当前 API/类型/Store 上必要适配 → 按 TESTING 覆盖正常/异常/越权/刷新/并发 → 关闭生产 Mock 并验证真实数据 → 记录兼容与回归结果。
 
 关联文档：[DATABASE](DATABASE.md)、[PERMISSIONS](PERMISSIONS.md)、[DECISIONS](DECISIONS.md)。API 变更只在本文维护，其他文档链接到接口条目；不修改后端前先处理 DEC-P01/P02 等阻塞。
+
+第十二阶段未新增注册接口。仅在当前 Mock 流程中使用普通学习者登录响应并关联本次注册身份。普通请求 HTTP 401 退出登录，403 跳转无权限页，登录及刷新请求由各自流程处理。后端契约未定。
