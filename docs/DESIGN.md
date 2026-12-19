@@ -148,3 +148,7 @@
 ## 第十阶段 · 个人设置
 
 画板 25、42、59、60 和交接 46。/settings 复用 StudyMenu 与 TaskBoard，双栏间距 16px，资料头像 72px。头像菜单仅保留个人设置与退出。AvatarDialog 复用 TaskDialog 的 520px 居中弹窗，左侧选择 JPG 或 PNG，右侧 96px 圆形预览，图片有效后允许保存。窄窗口单列排列。
+
+## 第十一阶段 · 系统公告
+
+画板 [24](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=1-3313) 与交接 46。/announcements 复用 StudyMenu 与 TaskBoard。表头 40px、行高 84px、状态标签 78 × 26px。表下间隔 16px 展示最新公告，详情最小高度 160px、内边距 18px、圆角 8px，允许长文换行增高。无角标和详情弹窗。

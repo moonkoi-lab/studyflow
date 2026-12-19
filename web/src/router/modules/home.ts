@@ -25,7 +25,9 @@ export default {
           ? () => import("@/views/groups/index.vue")
           : item.id === "statistics"
             ? () => import("@/views/statistics/index.vue")
-            : Placeholder,
+            : item.id === "announcements"
+              ? () => import("@/views/announcements/index.vue")
+              : Placeholder,
       meta: {
         title: item.title,
         roles: item.roles,
