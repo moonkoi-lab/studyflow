@@ -10,6 +10,8 @@ import { useTaskStore } from "@/store/modules/tasks";
 import { useUserStore } from "@/store/modules/user";
 import { useAdmin } from "@/store/admin";
 import Maintenance from "./Maintenance.vue";
+import Notices from "./Notices.vue";
+import PlatformStats from "./PlatformStats.vue";
 import Users from "./Users.vue";
 const route = useRoute(),
   store = useTaskStore(),
@@ -61,7 +63,7 @@ const cards = computed(() => {
           ><template #default="{ row }"
             ><el-tag
               :type="row.status === 'published' ? 'primary' : 'warning'"
-              >{{ row.status === "published" ? "已发布" : "已撤回" }}</el-tag
+              >{{ row.status === "published" ? "已发布" : "已下线" }}</el-tag
             ></template
           ></el-table-column
         >
@@ -89,9 +91,10 @@ const cards = computed(() => {
       "
       :key="route.path"
       :group="route.name === 'AdminGroups'"
-    /><TaskBoard v-else :title="String(route.meta.title)" subtitle=""
-      ><el-empty description="该模块尚未开放"
-    /></TaskBoard>
+    /><PlatformStats
+      v-else-if="route.name === 'AdminStatistics'"
+      :users="accounts.length"
+    /><Notices v-else />
   </div>
 </template>
 <style lang="scss">

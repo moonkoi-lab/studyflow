@@ -16,6 +16,7 @@ import {
   canToggle,
   matches,
   progress,
+  taskStatus,
   toggleCompletion,
   type Task,
   type TaskDraft,
@@ -418,12 +419,18 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       user.canAdmin && access.platform.value.leaders.has(id),
     platformTotals: computed(() => {
       if (!user.canAdmin) return;
-      const { groups } = access.platform.value;
       const rows = platformRows.value;
+      const counts = { 已完成: 0, 进行中: 0, 未开始: 0 };
+      for (const task of rows) counts[taskStatus(task)]++;
+      const groupTotals = access.api.managedGroups.value
+        .filter(g => g.enabled)
+        .map(({ id, name, count, done }) => ({ id, name, total: count, done }));
       return {
-        groups,
+        counts,
+        groupTotals,
+        groups: groupTotals.length,
         total: rows.length,
-        done: rows.filter(t => progress(t) === 100).length
+        done: counts.已完成
       };
     }),
     taskAccess(id: string) {

@@ -146,7 +146,6 @@ export function groupAccess(
   return {
     visible,
     platform: computed(() => ({
-      groups: data.value.groups.filter(g => g.enabled).length,
       leaders: new Set(data.value.groups.map(g => g.leader)),
       tasks: data.value.tasks
     })),

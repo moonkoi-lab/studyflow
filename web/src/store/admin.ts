@@ -119,5 +119,38 @@ export function useAdmin() {
     ElMessage.success("用户信息已更新");
     return true;
   }
-  return { accounts, recent, save, allowed };
+  async function withdraw(id: string) {
+    if (!allowed()) return false;
+    const actor = user.username;
+    const item = recent.value.find(a => a.id === id);
+    if (item?.status !== "published") return false;
+    if (
+      !(await ElMessageBox.confirm(
+        "下线后学习者将无法查看该公告，确认下线？",
+        "下线公告",
+        { confirmButtonText: "下线", cancelButtonText: "取消" }
+      ).catch(() => false))
+    )
+      return false;
+    if (!allowed() || user.username !== actor || item.status !== "published")
+      return false;
+    item.status = "withdrawn";
+    ElMessage.success("公告已下线");
+    return true;
+  }
+  function publish(title: string, body: string) {
+    if (!allowed() || !title.trim() || !body.trim()) return false;
+    announcements.value.unshift({
+      id: crypto.randomUUID(),
+      title: title.trim(),
+      body: body.trim(),
+      publisher: user.profile.name,
+      publisherId: user.username,
+      publishedAt: new Date().toISOString(),
+      status: "published"
+    });
+    ElMessage.success("公告已发布");
+    return true;
+  }
+  return { accounts, recent, save, allowed, publish, withdraw };
 }
