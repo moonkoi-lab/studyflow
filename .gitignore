@@ -3,3 +3,12 @@
 **/dist/
 **/.env.local
 **/.env.*.local
+
+# StudyFlow 后端构建产物及个人配置
+/server/target/
+/server/.env*
+!/server/.env.example
+/server/config/application-*.yml
+/server/config/application-*.properties
+/server/.idea/
+/server/*.iml

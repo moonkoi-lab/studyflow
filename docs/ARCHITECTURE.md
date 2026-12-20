@@ -16,7 +16,7 @@
 | web/src/utils/http/、utils/auth.ts          | Axios 拦截、Token 读写与刷新；缺口见 TASKS               |
 | web/src/store/、router/                     | 用户/权限/布局状态、静态及动态路由、前端守卫             |
 | web/mock/、build/plugins.ts                 | 演示认证及路由数据；当前生产 Mock 开关仍启用             |
-| server/、sql/                               | 仅 .gitkeep，没有 Java 工程、数据库结构或迁移脚本        |
+| server/、sql/                               | 基础工程、测试库初始化及核验脚本        |
 
 现有登录链路：
 
@@ -65,7 +65,7 @@ Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plu
 
 ## 尚未完成的设计
 
-真实后端、数据库、API 契约、服务端授权和生产部署均未落地。当前静态风险（生产 Mock、刷新失败队列、版本配置）见 [TASKS](../TASKS.md)。下一阶段先形成可审查设计，再分模块实现。
+基础工程和测试库已落地，业务 API、服务端授权与生产部署尚未落地。当前静态风险（生产 Mock、刷新失败队列、版本配置）见 [TASKS](../TASKS.md)。第十七阶段评审稿见本文末节，待批准后分模块实现。
 
 二级 TaskMenu 通过 props 接收展示类型，Workspace 从 useTaskStore 取得菜单和计数。选择保存在 /welcome 的 task 查询参数，刷新仍可恢复；非法值回退“所有”。组件发出 select/action 事件，不直接引用 Mock，不定义后端路径。未来通过替换数据提供层接入已确认的接口。
 
@@ -84,3 +84,61 @@ TaskDialog 复用弹窗布局和提交锁。TaskFormDialog 通过任务 Store �
 ## 第十四阶段 · 数据共享
 
 Maintenance.vue 按路由复用列表、草稿与 TaskDialog。groupAccess 共用建组、邀请码和组员数组，停用同步组任务只读标志，taskModel 统一限制操作。任务 Store 从 mocks/tasks.ts 初始化一份系统类别，个人快照保留任务、清单和标签。平台聚合复用未删除任务集合，页面仅接收数量。日历、搜索、任务表单和详情按同一任务与类别 ID 读取。个人统计仍排除小组任务。刷新重置内存数据。
+
+## 第十七阶段 · 后端设计评审稿
+
+2026-12-20。范围依据[任务书与开题报告第 3–4 节](PROJECT_CONTEXT.md)、[F-01 至 F-15](REQUIREMENTS.md)、[已确认规则](DECISIONS.md)和[前端验收记录](FRONTEND_ACCEPTANCE.md)。技术基线已由用户在第十八阶段确认，业务模块仍属设计。实际依赖见末节。
+
+### 版本与选择理由
+
+| 项目 | 建议锁定 | 依据与取舍 |
+| --- | --- | --- |
+| Java | JDK 21 LTS，编译目标 21 | 本机 Microsoft OpenJDK 21.0.13.1。复用现有环境，统一编译与运行主版本。 |
+| Spring Boot | 4.2.0，Spring MVC | [官方环境要求](https://docs.spring.io/spring-boot/system-requirements.html)最低 Java 17、Maven 3.6.3。阻塞式 MVC 与 JDBC 调用链便于逐层调试。 |
+| Maven | 3.9.16，后续由 Wrapper 固定 | 本机 PATH 未找到 mvn。[官方维护版本](https://maven.apache.org/download.cgi)满足 Boot 基线，避免开发机和答辩机各用一套构建工具。 |
+| MyBatis-Plus | 3.5.19，mybatis-plus-spring-boot4-starter | [官方安装说明](https://baomidou.com/en/getting-started/install/)。单表复用 Mapper，多表权限和统计写显式参数化 SQL。避免重复引入 MyBatis Starter。 |
+| MySQL | 8.4 LTS，建议 8.4.13 作为复现基线 | 本机 mysql 客户端 8.4.13，服务端未验证。[LTS 系列](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html)配合 InnoDB 事务和外键，适合关系及历史数据。部署前复核补丁。 |
+| 安全、校验、驱动与测试 | 由 Boot 4.2.0 BOM 管理 Spring Security、OAuth2 Resource Server、Validation、Connector/J、JUnit | [JWT 验证](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html)与[口令编码](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)交给成熟组件。初始化时留存依赖树和测试结果，不手工拼接框架版本。 |
+
+以上是文档级兼容性检查。首个工程阶段须在空项目验证 BOM、Boot 4 Starter、JSON 序列化、Mapper 扫描、实际 MySQL 事务回滚和测试启动。组合失败需回报原因再调整，不能将单个组件支持范围当作联调结果。
+
+### 部署与调用方向
+
+```mermaid
+flowchart LR
+  V[Vue 组件] --> P[Pinia 与现有 Axios]
+  P -->|同源 HTTPS /api/v1| S[Spring Security]
+  S --> C[Controller 与请求校验]
+  C --> B[Service 授权与事务]
+  B --> M[Mapper 参数化查询]
+  M --> D[(MySQL InnoDB)]
+  B --> F[头像文件存储适配器]
+  C --> R[响应 VO 与统一异常处理]
+  R --> P
+```
+
+建议一个 Maven 工程、一个 Spring Boot 进程、一个业务库。按业务拆包，包内按需设 controller、service、mapper、entity、dto、vo。毕业设计中进度、历史与子项需要同一事务，单体实现可避免跨服务一致性成本。保留 Vue 前后端分离，开发期代理与部署期反向代理统一路径。演示 Mock 与真实接口通过环境互斥，正式构建必须关闭生产 Mock，联调失败不得退回模拟成功。
+
+| 建议业务包 | 职责与边界 | 前端核对入口（web/src 下） |
+| --- | --- | --- |
+| identity | F-01、F-11，账号、会话、本人资料与管理员账号维护 | api/user.ts、store/modules/user.ts、mocks/registration.ts |
+| catalog | F-05、F-13，个人清单、标签及系统类别 | store/modules/tasks.ts、components/TaskMenu |
+| task | F-02–06、F-09，任务、子项、进度、评论、检索与日历 | store/taskModel.ts、store/modules/tasks.ts、views/welcome |
+| group | F-07、F-08、F-12，组员、组长、分配与冻结 | store/groupAccess.ts、mocks/groups.ts |
+| notice | F-14，公告生命周期与阅读 | store/modules/announcements.ts、store/admin.ts |
+| statistics | F-10、F-15，授权范围内的只读聚合，供概览复用 | views/statistics、store/modules/tasks.ts、views/admin |
+| shared | 认证上下文、时钟、错误码、分页、异常转换 | utils/http、router |
+
+管理员入口调用对应领域服务，禁止另建用户或任务副本。组内分配先由组模块核对成员关系，再调用任务创建服务。任务模块通过只读成员查询判断权限，避免两个 Service 互相调用。统计使用投影，只读取聚合所需字段。日历和搜索都是任务查询方式。
+
+### 从 Vue 操作追到数据库
+
+以勾选子项为例，现有 TaskStore.changeStep → changeProgress → progress 的计算将由后端负责。Controller 用 @RestController 输出 JSON，@Valid 检查请求形状。Security 提供当前用户，Service 在外部调用的 @Transactional 方法内按[数据库事务规则](DATABASE.md)复核归属、锁定任务、更新子项并重算进度，Mapper 负责持久化。异常向外抛出触发回滚，统一异常处理器映射为 HTTP 错误。成功响应带回新版本，Pinia 刷新当前任务及受影响的菜单、日历和统计查询。网络超时先查最新状态，避免重复创建。
+
+设计复习与答辩见[学习导读](learning/backend/README.md)。评审时依次阅读[数据字典](DATABASE.md)、[权限](PERMISSIONS.md)、[接口](API.md)与[实施计划](../PLANS.md)。
+
+## 第十八阶段 · 实际工程
+
+server 使用 cn.studyflow 根包，启动类扫描 common、exception 和 health。请求由 HealthController 调用 HealthMapper，MyBatis 代理经 HikariCP 和 Connector/J 访问本机测试库。当前常量查询无需额外业务层。响应使用 ApiResponse，错误由 ApiExceptionHandler 处理。仅监听 127.0.0.1，未引入认证模块或业务端点。
+
+实际解析版本为 Java 21.0.13.1、Maven 3.9.16、Spring Boot 4.2.0、Spring MVC 7.1.0、MyBatis-Plus 3.5.19、HikariCP 7.1.0、Connector/J 26.10.0、Hibernate Validator 9.1.6.Final、Logback 1.6.6、JUnit Jupiter 6.1.3。MySQL 服务端 8.4.13。依赖树可在 server 运行 ./mvnw dependency:tree 查看。

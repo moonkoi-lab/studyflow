@@ -4,18 +4,31 @@
 
 ## 当前状态
 
-截至 2026-12-20，认证、任务、日历、统计、小组、设置、公告和管理后台均可在前端 Mock 环境演示。刷新会重置运行期业务数据。后端与数据库尚未实现。见 [TASKS](TASKS.md) 和[前端验收报告](docs/FRONTEND_ACCEPTANCE.md)。
+截至 2026-12-20，认证、任务、日历、统计、小组、设置、公告和管理后台均可在前端 Mock 环境演示。刷新会重置运行期业务数据。后端工程和本机专用 MySQL 测试库已初始化，目前仅实现健康检查，前端未切换真实 API。见 [TASKS](TASKS.md) 和[前端验收报告](docs/FRONTEND_ACCEPTANCE.md)。
 
 ## 技术栈与目录
 
 | 路径                             | 内容                                                                                                                   |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | web/                             | Pure Admin Thin 非国际化版；Vue3、TypeScript、Element Plus、Pinia、Vue Router、Axios、ECharts，沿用 SCSS/Tailwind/Vite |
-| server/                          | 预留 Java + Spring Boot 后端；版本及具体组件待确认                                                                     |
-| sql/                             | 预留 MySQL 初始化与迁移脚本；尚无定稿结构                                                                              |
+| server/                          | Java 21、Spring Boot 4.2.0、MyBatis-Plus、Maven Wrapper                                                                     |
+| sql/                             | MySQL 8.4 专用测试库初始化和只读结构核验                                                                              |
 | docs/                            | 来源、需求、设计、契约准备、验证及部署资料                                                                             |
 | AGENTS.md                        | 开发规范、按任务阅读的文档索引及维护规则                                                                               |
 | PLANS.md、TASKS.md、CHANGELOG.md | 阶段依赖、实际状态、版本变更                                                                                           |
+
+## 后端本地运行
+
+需要 JDK 21。本机 studyflow_test 已初始化，日常启动不要重复建库。首次在新环境运行请先看[数据库准备](docs/DEPLOYMENT.md)。从项目根目录执行以下命令，首次构建需要访问 Maven Central。
+
+```bash
+cd server
+./mvnw -v
+./mvnw clean verify
+java -jar target/studyflow-server-0.0.1-SNAPSHOT.jar
+```
+
+在另一个终端执行 `curl -i http://127.0.0.1:8080/api/v1/health`。HTTP 200 且 data.status 为 UP 表示 SQL 探测成功。端口占用时可在启动命令前设置 SERVER_PORT=18080，检查时同步修改端口。按 Ctrl+C 停止。参见[学习文档](docs/learning/backend/01-project-initialization.md)。
 
 ## 前端本地运行
 
@@ -54,7 +67,7 @@ npx --yes pnpm@10.11.0 build
 - [REQUIREMENTS：必做需求与验收标准](docs/REQUIREMENTS.md)
 - [PLANS：阶段和依赖](PLANS.md) · [TASKS：当前状态](TASKS.md)
 - [DESIGN：画板导航与证据](docs/DESIGN.md) · [ARCHITECTURE：当前与目标架构](docs/ARCHITECTURE.md)
-- [DATABASE：数据设计准备](docs/DATABASE.md) · [API：现有 Mock 与待定契约](docs/API.md) · [PERMISSIONS：权限边界](docs/PERMISSIONS.md)
+- [DATABASE：E-R 图与数据字典](docs/DATABASE.md) · [API：现有 Mock 与接口评审稿](docs/API.md) · [PERMISSIONS：权限边界](docs/PERMISSIONS.md)
 - [TESTING：测试与记录](docs/TESTING.md) · [DEPLOYMENT：部署准备](docs/DEPLOYMENT.md)
 - [DECISIONS：待确认问题](docs/DECISIONS.md) · [CHANGELOG：变更](CHANGELOG.md)
 

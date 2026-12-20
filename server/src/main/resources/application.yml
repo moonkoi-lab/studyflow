@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: studyflow-server
+  profiles:
+    default: local
+  sql:
+    init:
+      # 建表只允许显式执行，启动和测试都不自动写库。
+      mode: never
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/studyflow_test?characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_bin&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&connectTimeout=2000&socketTimeout=3000
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      connection-timeout: 3000
+      maximum-pool-size: 4
+      minimum-idle: 0
+      initialization-fail-timeout: -1
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8080}
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+logging:
+  level:
+    root: INFO
+    cn.studyflow: INFO

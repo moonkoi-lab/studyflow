@@ -1,0 +1,56 @@
+package cn.studyflow.exception;
+
+import cn.studyflow.common.ApiResponse;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** @RestControllerAdvice 集中转换控制器异常，防止 SQL、连接地址和请求正文进入响应。 */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+    private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /** 校验失败只返回字段名和固定提示，避免回显密码等输入值。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> invalid(MethodArgumentNotValidException error) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        error.getFieldErrors().forEach(field -> fields.putIfAbsent(field.getField(), "输入不符合要求"));
+        return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_INPUT", "参数校验失败", fields));
+    }
+
+    /** 无法解析的 JSON 不应被归类为服务器故障。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> malformed(HttpMessageNotReadableException error) {
+        return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_INPUT", "请求格式错误", Map.of()));
+    }
+
+    /** 数据源不可用时拒绝报告健康，日志仅记录异常类型用于排查。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> database(DataAccessException error) {
+        return failure(503, "DATABASE_UNAVAILABLE", "数据库暂不可用", error);
+    }
+
+    /** 保留框架提供的路由、请求方法等状态码，其他未知异常统一返回 500。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> unexpected(Exception error) {
+        if (error instanceof ErrorResponse response && response.getStatusCode().is4xxClientError()) {
+            int status = response.getStatusCode().value();
+            return failure(status, status == 404 ? "NOT_FOUND" : "INVALID_INPUT", "请求无法处理", error);
+        }
+        return failure(500, "INTERNAL_ERROR", "服务暂不可用", error);
+    }
+
+    private ResponseEntity<ApiResponse<Void>> failure(int status, String code, String message, Exception error) {
+        ApiResponse<Void> body = ApiResponse.error(code, message, Map.of());
+        LOG.warn("请求失败 requestId={} code={} type={}", body.requestId(), code, error.getClass().getSimpleName());
+        return ResponseEntity.status(status).body(body);
+    }
+}

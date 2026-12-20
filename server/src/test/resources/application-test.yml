@@ -1,0 +1,7 @@
+# 独立测试使用替身，不读取开发凭据，也不访问 MySQL。
+spring:
+  datasource:
+    username: test_placeholder
+    password: ""
+server:
+  port: 0
