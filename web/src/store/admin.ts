@@ -152,5 +152,20 @@ export function useAdmin() {
     ElMessage.success("公告已发布");
     return true;
   }
-  return { accounts, recent, save, allowed, publish, withdraw };
+  function editNotice(id: string, title: string, body: string) {
+    if (!allowed()) return false;
+    const notice = recent.value.find(a => a.id === id);
+    if (!notice || !title.trim() || !body.trim()) {
+      ElMessage.warning("公告不存在或内容为空");
+      return false;
+    }
+    Object.assign(notice, {
+      title: title.trim(),
+      body: body.trim(),
+      updatedAt: new Date().toISOString()
+    });
+    ElMessage.success("公告已保存");
+    return true;
+  }
+  return { accounts, recent, save, allowed, publish, withdraw, editNotice };
 }

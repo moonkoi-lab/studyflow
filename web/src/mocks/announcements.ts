@@ -7,6 +7,7 @@ export interface Announcement {
   publisher: string;
   publisherId?: string;
   publishedAt: string;
+  updatedAt?: string;
   status: "published" | "draft" | "withdrawn";
   recipients?: string[];
 }

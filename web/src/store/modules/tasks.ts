@@ -77,10 +77,11 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   const validCategory = (id: string) =>
     !id || catalog.value.some(c => c.id === id && c.enabled);
   const access = groupAccess(() => user.username, today.value, validCategory);
-  const tasks = computed(() => [
-    ...snapshot.value.tasks,
-    ...access.visible.value
-  ]);
+  const tasks = computed(() =>
+    user.account?.enabled
+      ? [...snapshot.value.tasks, ...access.visible.value]
+      : []
+  );
   const menu = computed(() => {
     const data = snapshot.value.menu;
     function withCount(item: TaskMenuItem) {
@@ -176,6 +177,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   function saveCollection(kind: CollectionKind, raw: string, id?: string) {
     if (nameError(kind, raw, id)) return;
     const list = kind === "lists";
+    if (!user.account?.enabled) return;
     const items = collectionItems(kind);
     const title = list ? raw.trim() : "# " + tagName(raw);
     if (id) {
@@ -194,6 +196,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     return key;
   }
   function deleteCollection(kind: CollectionKind, id: string) {
+    if (!user.account?.enabled) return;
     const items = collectionItems(kind);
     const index = items.findIndex(item => item.id === id);
     if (index < 0) return;
@@ -212,6 +215,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     });
   }
   function saveTask(draft: TaskDraft, view: string, id?: string) {
+    if (!user.account?.enabled) return false;
     const original = tasks.value.find(t => t.id === id);
     if (
       draft.categoryId !== original?.categoryId &&
@@ -222,6 +226,9 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       return false;
     if (!id && ["trash", "completed", "assigned"].includes(view)) return false;
     if (
+      (draft.listId &&
+        draft.listId !== "inbox" &&
+        !lists.value.some(l => l.id === draft.listId)) ||
       !draft.title.trim() ||
       draft.steps.some(step => !step.title.trim()) ||
       draft.tagNames.some(name => !tagName(name))

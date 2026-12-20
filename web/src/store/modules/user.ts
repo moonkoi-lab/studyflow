@@ -66,7 +66,7 @@ export const useUserStore = defineStore("pure-user", {
       id: string,
       change: { name: string; email: string } | { avatar: string }
     ) {
-      if (!id || id !== this.username) return false;
+      if (!this.account?.enabled || !id || id !== this.username) return false;
       this.profiles[id] = { ...this.profiles[id], ...change };
       return true;
     },

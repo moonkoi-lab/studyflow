@@ -13,7 +13,7 @@ let closed = false;
 onScopeDispose(() => {
   closed = true;
 });
-const { publish } = useAdmin();
+const { publish, editNotice } = useAdmin();
 const form = ref<FormInstance>();
 const draft = reactive({
   title: "",
@@ -23,10 +23,11 @@ const draft = reactive({
 });
 async function submit() {
   if (!(await form.value?.validate().catch(() => false))) return false;
-  if (props.notice) return false;
+
   // 模拟请求延迟，关闭弹窗或切换账号后放弃本次写入。
   await new Promise(resolve => setTimeout(resolve, 250));
   if (closed || user.username !== actor) return false;
+  if (props.notice) return editNotice(props.notice.id, draft.title, draft.body);
   if (!publish(draft.title, draft.body)) return false;
   emit("published");
   return true;
@@ -37,7 +38,6 @@ async function submit() {
     class="notice-dialog"
     :title="notice ? '编辑系统公告' : '发布系统公告'"
     :confirm-text="notice ? '保存' : '发布公告'"
-    :disabled="!!notice"
     :submit="submit"
     @close="emit('close')"
   >
@@ -75,7 +75,6 @@ async function submit() {
             label="已下线" /></el-select
       ></el-form-item>
     </el-form>
-    <p v-if="notice">编辑规则待确认，暂不可保存。</p>
   </TaskDialog>
 </template>
 <style lang="scss">

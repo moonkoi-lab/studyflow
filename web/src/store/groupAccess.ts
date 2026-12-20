@@ -27,7 +27,9 @@ export function groupAccess(
   }
   const data = ref(createGroupSample(today));
   const mine = computed(() =>
-    data.value.groups.filter(g => g.members.includes(current()))
+    data.value.groups.filter(
+      g => user.account?.enabled && g.members.includes(current())
+    )
   );
   function managed(id: string) {
     return mine.value.find(
@@ -90,7 +92,9 @@ export function groupAccess(
   function candidates(id: string) {
     const g = managed(id);
     return g
-      ? people.filter(p => !g.members.includes(p.id)).map(p => person(p.id))
+      ? people
+          .filter(p => p.enabled && !g.members.includes(p.id))
+          .map(p => person(p.id))
       : [];
   }
   function addMembers(id: string, ids: string[]) {
@@ -119,7 +123,12 @@ export function groupAccess(
   function assign(id: string, uid: string, draft: TaskDraft) {
     if (!validCategory(draft.categoryId)) return "请选择有效类别";
     const g = managed(id);
-    if (!g || !g.members.includes(uid)) return "仅组长可向当前组成员分配任务";
+    if (
+      !g ||
+      !g.members.includes(uid) ||
+      !people.some(p => p.id === uid && p.enabled)
+    )
+      return "仅组长可向当前组成员分配任务";
     if (!draft.title.trim() || draft.steps.some(s => !s.title.trim()))
       return "请检查任务名称和子项";
     const task: Task = {

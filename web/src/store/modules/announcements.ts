@@ -10,7 +10,7 @@ export const useAnnouncementStore = defineStore(
     const reads = ref(initialReads());
     const available = computed(() => {
       const id = user.username;
-      if (!id) return [];
+      if (!id || !user.account?.enabled) return [];
       return announcements.value
         .filter(
           a =>
