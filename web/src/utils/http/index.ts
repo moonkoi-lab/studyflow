@@ -28,34 +28,25 @@ const defaultConfig: AxiosRequestConfig = {
   }
 };
 
+function protectedApi(url: string) {
+  return (
+    url?.startsWith("/api/v1/") &&
+    !["csrf", "register", "login", "refresh-token", "health"].some(
+      path => url === "/api/v1/" + path
+    )
+  );
+}
 class PureHttp {
   constructor() {
     this.httpInterceptorsRequest();
     this.httpInterceptorsResponse();
   }
 
-  /** `token`过期后，暂存待执行的请求 */
-  private static requests: Array<(token?: string) => void> = [];
-
-  /** 防止重复刷新`token` */
-  private static isRefreshing = false;
-
   /** 初始化配置对象 */
   private static initConfig: PureHttpRequestConfig = {};
 
   /** 保存当前`Axios`实例对象 */
   private static axiosInstance: AxiosInstance = Axios.create(defaultConfig);
-
-  /** 重连原始请求 */
-  private static retryOriginalRequest(config: PureHttpRequestConfig) {
-    return new Promise((resolve, reject) => {
-      PureHttp.requests.push((token?: string) => {
-        if (!token) return reject(new Error("登录状态失效"));
-        config.headers["Authorization"] = formatToken(token);
-        resolve(config);
-      });
-    });
-  }
 
   /** 请求拦截 */
   private httpInterceptorsRequest(): void {
@@ -64,54 +55,22 @@ class PureHttp {
         // 优先判断post/get等方法是否传入回调，否则执行初始化设置等回调
         if (typeof config.beforeRequestCallback === "function") {
           config.beforeRequestCallback(config);
-          return config;
-        }
-        if (PureHttp.initConfig.beforeRequestCallback) {
+        } else if (PureHttp.initConfig.beforeRequestCallback) {
           PureHttp.initConfig.beforeRequestCallback(config);
-          return config;
         }
-        /** 请求白名单，放置一些不需要`token`的接口（通过设置请求白名单，防止`token`过期后再请求造成的死循环问题） */
-        const whiteList = ["/refresh-token", "/login"];
-        return whiteList.some(url => config.url.endsWith(url))
-          ? config
-          : new Promise(resolve => {
-              const data = getToken();
-              if (data) {
-                const now = new Date().getTime();
-                const expired = parseInt(data.expires) - now <= 0;
-                if (expired) {
-                  if (!PureHttp.isRefreshing) {
-                    PureHttp.isRefreshing = true;
-                    // token过期刷新
-                    useUserStoreHook()
-                      .handRefreshToken({ refreshToken: data.refreshToken })
-                      .then(res => {
-                        if (!res.success || !res.data?.accessToken)
-                          throw new Error("刷新失败");
-                        const token = res.data.accessToken;
-                        config.headers["Authorization"] = formatToken(token);
-                        PureHttp.requests.forEach(cb => cb(token));
-                        PureHttp.requests = [];
-                      })
-                      .catch(() => {
-                        PureHttp.requests.splice(0).forEach(cb => cb());
-                        useUserStoreHook().logOut();
-                      })
-                      .finally(() => {
-                        PureHttp.isRefreshing = false;
-                      });
-                  }
-                  resolve(PureHttp.retryOriginalRequest(config));
-                } else {
-                  config.headers["Authorization"] = formatToken(
-                    data.accessToken
-                  );
-                  resolve(config);
-                }
-              } else {
-                resolve(config);
-              }
-            });
+        if (protectedApi(config.url)) {
+          const token = getToken();
+          if (
+            config.url !== "/api/v1/logout" &&
+            token &&
+            token.expires <= Date.now()
+          )
+            await useUserStoreHook().handRefreshToken();
+          const fresh = getToken();
+          if (fresh)
+            config.headers.Authorization = formatToken(fresh.accessToken);
+        }
+        return config;
       },
       error => {
         return Promise.reject(error);
@@ -136,12 +95,32 @@ class PureHttp {
         }
         return response.data;
       },
-      (error: PureHttpError) => {
+      async (error: PureHttpError) => {
         const $error = error;
-        const url = error.config?.url;
-        if (url !== "/login" && url !== "/refresh-token") {
-          if (error.response?.status === 401) useUserStoreHook().logOut();
-          if (error.response?.status === 403)
+        const config = error.config as typeof error.config & {
+          retried?: boolean;
+        };
+        if (config && protectedApi(config.url)) {
+          const user = useUserStoreHook();
+          if (
+            error.response?.status === 401 &&
+            config.url !== "/api/v1/logout"
+          ) {
+            if (!config.retried && getToken()) {
+              config.retried = true;
+              if (
+                config.headers.Authorization ===
+                formatToken(getToken().accessToken)
+              )
+                await user.handRefreshToken();
+              return instance.request(config);
+            }
+            user.clearSession();
+            void import("@/router").then(({ default: router }) =>
+              router.replace("/login")
+            );
+          }
+          if (error.response?.status === 403 && config.url !== "/api/v1/me")
             void import("@/router").then(({ default: router }) =>
               router.replace("/access-denied")
             );

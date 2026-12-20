@@ -1,45 +1,48 @@
 import { http } from "@/utils/http";
 
-export type UserResult = {
-  success: boolean;
-  data: {
-    /** 头像 */
-    avatar: string;
-    /** 用户名 */
-    username: string;
-    /** 昵称 */
-    nickname: string;
-    /** 当前登录用户的角色 */
-    roles: Array<string>;
-    /** 按钮级别权限 */
-    permissions: Array<string>;
-    /** `token` */
-    accessToken: string;
-    /** 用于调用刷新`accessToken`的接口时所需的`token` */
-    refreshToken: string;
-    /** `accessToken`的过期时间（格式'xxxx/xx/xx xx:xx:xx'） */
-    expires: Date;
-  };
-};
+export interface Profile {
+  id: string;
+  username: string;
+  nickname: string;
+  email: string;
+  avatar: string | null;
+  enabled: boolean;
+  role: "ADMIN" | "LEARNER";
+}
+export interface Session extends Profile {
+  accessToken: string;
+  expires: string;
+  permissions: string[];
+  roles: string[];
+}
+type Result<T> = { success: boolean; data: T; message: string };
+const base = "/api/v1";
+export async function currentUser() {
+  const result = await http.request<Result<Profile>>("get", base + "/me");
+  if (!result.success) throw new Error("无法获取用户信息");
+  return result.data;
+}
 
-export type RefreshTokenResult = {
-  success: boolean;
-  data: {
-    /** `token` */
-    accessToken: string;
-    /** 用于调用刷新`accessToken`的接口时所需的`token` */
-    refreshToken: string;
-    /** `accessToken`的过期时间（格式'xxxx/xx/xx xx:xx:xx'） */
-    expires: Date;
-  };
-};
-
-/** 登录 */
-export const getLogin = (data?: object) => {
-  return http.request<UserResult>("post", "/login", { data });
-};
-
-/** 刷新`token` */
-export const refreshTokenApi = (data?: object) => {
-  return http.request<RefreshTokenResult>("post", "/refresh-token", { data });
-};
+// 浏览器负责发送 HttpOnly Cookie。只使用服务端签发的 CSRF 请求头。
+async function post<T>(path: string, data?: object) {
+  const csrf = await http.request<
+    Result<{ headerName: string; token: string }>
+  >("get", base + "/csrf");
+  if (!csrf.success || !csrf.data.token) throw new Error("无法获取请求凭据");
+  const result = await http.request<Result<T>>("post", base + path, {
+    data,
+    headers: { [csrf.data.headerName]: csrf.data.token }
+  });
+  if (!result.success) throw new Error("认证请求失败");
+  return result;
+}
+export const registerUser = (input: {
+  username: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}) => post<{ id: string; username: string }>("/register", input);
+export const getLogin = (input: { username: string; password: string }) =>
+  post<Session>("/login", input);
+export const refreshTokenApi = () => post<Session>("/refresh-token");
+export const logoutApi = () => post<null>("/logout");

@@ -1,6 +1,6 @@
 # 运行与部署准备
 
-更新：2026-12-20。前端使用 Mock，后端仅开放本地健康探测。没有经验证的生产部署方案。
+更新：2026-12-20。认证已同源联调，其他业务仅开发环境模拟。未验证生产部署。
 
 ## 本地开发现状
 
@@ -16,8 +16,8 @@
 | VITE_ROUTER_HISTORY        | 各模式为 hash                                         | 不能宣称已配置 history fallback                              |
 | VITE_CDN                   | production=false、staging=true                        | 预发布与生产依赖加载有差异，部署前核验目标网络               |
 | VITE_COMPRESSION           | production/staging 为 none                            | 不推定服务端已有压缩                                         |
-| Vite proxy / Axios baseURL | proxy 为空，封装未设置 baseURL                        | 真实后端地址、反向代理和跨域方案未定                         |
-| 生产 Mock                  | build/plugins.ts 中 enableProd=true                   | 当前构建仅可作演示，正式部署前必须关闭并测试                 |
+| Vite proxy / Axios | 同源 /api/v1 转发至 STUDYFLOW_API_TARGET，默认 http://127.0.0.1:8080 | 部署时需独立配置 HTTPS 反向代理，证书见根 README |
+| 生产 Mock | Fake Server enableProd=false | 业务接口未完成前禁用对应模拟页面 |
 | 构建产物                   | web/dist/                                             | 不提交 Git；本轮未重新生成                                   |
 | Dockerfile                 | 模板 Node 20 Alpine 构建、nginx 静态托管、pnpm@latest | 未验证，与本地固定 Node 基线不一致，不能直接视为最终部署文件 |
 
@@ -54,3 +54,15 @@ mysql --no-defaults --protocol=TCP -h127.0.0.1 -P3306 -u DB_USER -p --default-ch
 # 只读复查
 mysql --no-defaults --protocol=TCP -h127.0.0.1 -P3306 -u DB_USER -p --default-character-set=utf8mb4 < sql/02-verify.sql
 ```
+
+## 第十九阶段 · 本地密钥和管理员引导
+
+在 server 目录执行 ./generate-local-key.sh 生成 PKCS#8 格式的 3072 位 RSA 私钥，已存在则拒绝覆盖。默认 .keys/access.pem，目录和文件由 Git 忽略。STUDYFLOW_JWT_KEY 可指定外部 file: 路径，私钥权限应为 600。测试配置使用临时密钥，不复制真实私钥。生产应单独托管和规划轮换。浏览器须通过同源 HTTPS 访问以发送 Secure Cookie。当前 HTTP 仅本机调试，未放宽 Cookie 设置。
+
+**仅在另行授权后**，可将 SF_ADMIN_USERNAME、SF_ADMIN_EMAIL、SF_ADMIN_PASSWORD 填入 server/.env.local，使用独立强密码。先在 server 执行 ./mvnw clean verify，再执行以下本机命令：
+
+```bash
+java -jar target/studyflow-server-0.0.1-SNAPSHOT.jar --spring.profiles.active=local,bootstrap-admin
+```
+
+LocalAdminBootstrap 只在两个配置同时激活时执行，先校验再插入 ADMIN，用户名已存在则失败，不提升同名账号。成功后停止进程、从私有文件移除三个引导值并按常规方式重启。不要把密码放进命令行。此次未执行长期管理员初始化。

@@ -6,6 +6,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
@@ -30,6 +32,18 @@ public class ApiExceptionHandler {
     @ExceptionHandler
     ResponseEntity<ApiResponse<Void>> malformed(HttpMessageNotReadableException error) {
         return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_INPUT", "请求格式错误", Map.of()));
+    }
+
+    /** 统一处理口令错误、停用与无效刷新信息，禁止泄露具体账号状态。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> authentication(AuthenticationException error) {
+        return failure(401, "SESSION_INVALID", "认证失败，请重新登录", error);
+    }
+
+    /** 数据库唯一约束处理注册并发；禁止直接把底层数据库错误返回给用户。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> duplicate(DuplicateKeyException error) {
+        return failure(409, "DUPLICATE", "用户名已存在", error);
     }
 
     /** 数据源不可用时拒绝报告健康，日志仅记录异常类型用于排查。 */

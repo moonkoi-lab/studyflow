@@ -28,3 +28,7 @@ logging:
   level:
     root: INFO
     cn.studyflow: INFO
+
+studyflow:
+  jwt:
+    key: ${STUDYFLOW_JWT_KEY:file:./.keys/access.pem}

@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-截至 2026-12-20，认证、任务、日历、统计、小组、设置、公告和管理后台均可在前端 Mock 环境演示。刷新会重置运行期业务数据。后端工程和本机专用 MySQL 测试库已初始化，目前仅实现健康检查，前端未切换真实 API。见 [TASKS](TASKS.md) 和[前端验收报告](docs/FRONTEND_ACCEPTANCE.md)。
+截至 2026-12-20，注册、登录、本人查询、刷新和退出使用真实 Spring Boot 与 MySQL。其他业务仅在开发环境使用内存 Mock，刷新页面会重置模拟业务数据。历史演示账号不再提供登录资格。见 [TASKS](TASKS.md) 和[认证测试](docs/TESTING.md)。
 
 ## 技术栈与目录
 
@@ -23,12 +23,16 @@
 
 ```bash
 cd server
+# 首次本机启动需要 OpenSSL，仅在没有私钥时生成
+test -f .keys/access.pem || ./generate-local-key.sh
 ./mvnw -v
 ./mvnw clean verify
 java -jar target/studyflow-server-0.0.1-SNAPSHOT.jar
 ```
 
 在另一个终端执行 `curl -i http://127.0.0.1:8080/api/v1/health`。HTTP 200 且 data.status 为 UP 表示 SQL 探测成功。端口占用时可在启动命令前设置 SERVER_PORT=18080，检查时同步修改端口。按 Ctrl+C 停止。参见[学习文档](docs/learning/backend/01-project-initialization.md)。
+
+签名私钥只保存在 server/.keys/，也可通过 STUDYFLOW_JWT_KEY 指定 file: 资源路径。禁止提交或共享私钥。正式浏览器接入要求同源 HTTPS。普通启动不会创建管理员。独立数据库测试和本地管理员引导分别见 [TESTING](docs/TESTING.md) 与 [部署说明](docs/DEPLOYMENT.md)。阅读 [认证与安全学习笔记](docs/learning/backend/02-authentication-and-security.md) 和 [接口契约](docs/API.md) 后再进行联调。
 
 ## 前端本地运行
 
@@ -46,7 +50,13 @@ npx --yes pnpm@10.11.0 dev --host 127.0.0.1
 
 nvm 为可选的版本管理工具；不使用它时需自行切换到指定 Node。若已安装 nvm 但终端找不到命令，可先执行 source ~/.nvm/nvm.sh。安装完依赖后，日常只需进入 web、切换 Node 并执行 dev，无需每次重装。
 
-浏览器访问终端输出的本地地址，默认 http://127.0.0.1:8848/#/login。终端保持运行，按 Control+C 停止。修改前端代码通常会自动刷新。前端环境变量会暴露给浏览器，不能存放秘密。
+认证联调使用同源 HTTPS。准备本机可信的开发证书 cert.pem 和私钥 key.pem，保存在仓库外的私有目录。下面的命令在 web/ 目录执行，替换为实际证书目录。后端默认端口为 8080，改用其他端口时同步设置 STUDYFLOW_API_TARGET。
+
+```bash
+STUDYFLOW_TLS_DIR="$HOME/.studyflow/tls" STUDYFLOW_API_TARGET=http://127.0.0.1:8080 pnpm dev --host 127.0.0.1
+```
+
+访问 https://127.0.0.1:8848/#/login，端口以终端为准。请先注册并使用用户名登录。普通 HTTP 启动可用于页面开发，不能保证 Secure Cookie 正常轮换。禁止将私钥放入 web/ 或 VITE_ 变量。
 
 其他检查：
 
@@ -56,7 +66,7 @@ npx --yes pnpm@10.11.0 typecheck
 npx --yes pnpm@10.11.0 build
 ```
 
-本轮一级导航的检查结果和历史验证分开记录于 [TESTING](docs/TESTING.md)。导航演示账号及截图见 [导航验收](docs/ui/navigation/README.md)。当前 build 配置仍启用生产 Mock，构建成功不表示可作为真实系统部署。
+历史导航截图见 [导航验收](docs/ui/navigation/README.md)。生产构建关闭 Fake Server，未联调业务只显示占位，当前不具备全系统上线条件。
 
 安装时 prepare 在根仓库配置 web/.husky；提交钩子进入 web 调用已安装的 lint-staged/commitlint。提交说明使用 Conventional Commits，例如 `fix: 修复登录校验`；未经明确授权不提交或推送。
 

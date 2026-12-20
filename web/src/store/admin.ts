@@ -45,7 +45,9 @@ export function useAdmin() {
       !token?.accessToken ||
       token.expires <= Date.now()
     )
-      user.logOut();
+      void user.ensureSession().then(ok => {
+        if (!ok) router.replace("/login");
+      });
     else if (user.canAdmin) return true;
     else router.replace("/access-denied");
     return false;
@@ -56,7 +58,7 @@ export function useAdmin() {
   ) {
     const { username, name, enabled, role } = input;
     if (!allowed()) return false;
-    const actor = user.username;
+    const actor = user.businessId;
     const existing = accounts.value.find(a => a.username === username);
     if (
       !username.trim() ||
@@ -92,7 +94,7 @@ export function useAdmin() {
       ).catch(() => false))
     )
       return false;
-    if (!allowed() || user.username !== actor || protectedAccount())
+    if (!allowed() || user.businessId !== actor || protectedAccount())
       return false;
     if (initial) {
       if (
@@ -100,7 +102,7 @@ export function useAdmin() {
         !(await registerAccount(
           username,
           initial.password,
-          () => actor === user.username && allowed()
+          () => actor === user.businessId && allowed()
         ))
       ) {
         ElMessage.warning("新增失败，请检查用户名和密码");
@@ -121,7 +123,7 @@ export function useAdmin() {
   }
   async function withdraw(id: string) {
     if (!allowed()) return false;
-    const actor = user.username;
+    const actor = user.businessId;
     const item = recent.value.find(a => a.id === id);
     if (item?.status !== "published") return false;
     if (
@@ -132,7 +134,7 @@ export function useAdmin() {
       ).catch(() => false))
     )
       return false;
-    if (!allowed() || user.username !== actor || item.status !== "published")
+    if (!allowed() || user.businessId !== actor || item.status !== "published")
       return false;
     item.status = "withdrawn";
     ElMessage.success("公告已下线");
@@ -145,7 +147,7 @@ export function useAdmin() {
       title: title.trim(),
       body: body.trim(),
       publisher: user.profile.name,
-      publisherId: user.username,
+      publisherId: user.businessId,
       publishedAt: new Date().toISOString(),
       status: "published"
     });

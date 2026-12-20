@@ -6,5 +6,7 @@ type Result = {
 };
 
 export const getAsyncRoutes = () => {
+  if (!import.meta.env.DEV)
+    return Promise.resolve<Result>({ success: true, data: [] });
   return http.request<Result>("get", "/get-async-routes");
 };

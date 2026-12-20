@@ -15,7 +15,7 @@
 | web/src/api/                                | 当前仅用户认证与动态路由请求；正式契约见 API             |
 | web/src/utils/http/、utils/auth.ts          | Axios 拦截、Token 读写与刷新；缺口见 TASKS               |
 | web/src/store/、router/                     | 用户/权限/布局状态、静态及动态路由、前端守卫             |
-| web/mock/、build/plugins.ts                 | 演示认证及路由数据；当前生产 Mock 开关仍启用             |
+| web/mock/、build/plugins.ts                 | 仅开发环境提供模板动态路由，认证走同源代理             |
 | server/、sql/                               | 基础工程、测试库初始化及核验脚本        |
 
 现有登录链路：
@@ -25,9 +25,9 @@ flowchart LR
   Form[登录表单校验] --> Store[Pinia loginByUsername]
   Store --> API[src/api/user.ts]
   API --> HTTP[现有 Axios 封装]
-  HTTP --> Mock[演示 Mock]
-  Mock --> Token[setToken 与用户信息]
-  Token --> Routes[initRouter 获取动态路由]
+  HTTP --> Auth[Spring Security 与 MySQL]
+  Auth --> Token[内存 JWT 与 HttpOnly 刷新 Cookie]
+  Token --> Routes[初始化路由并查询本人身份]
   Routes --> Home[进入首页]
 ```
 
@@ -65,7 +65,7 @@ Java、Spring Boot、MySQL 为既定路线。Spring Security、JWT、MyBatis-Plu
 
 ## 尚未完成的设计
 
-基础工程和测试库已落地，业务 API、服务端授权与生产部署尚未落地。当前静态风险（生产 Mock、刷新失败队列、版本配置）见 [TASKS](../TASKS.md)。第十七阶段评审稿见本文末节，待批准后分模块实现。
+基础工程、测试库与平台认证已落地。学习业务、资源级授权及生产部署尚未落地。当前静态风险（生产 Mock、刷新失败队列、版本配置）见 [TASKS](../TASKS.md)。第十七阶段评审稿见本文末节，待批准后分模块实现。
 
 二级 TaskMenu 通过 props 接收展示类型，Workspace 从 useTaskStore 取得菜单和计数。选择保存在 /welcome 的 task 查询参数，刷新仍可恢复；非法值回退“所有”。组件发出 select/action 事件，不直接引用 Mock，不定义后端路径。未来通过替换数据提供层接入已确认的接口。
 
@@ -142,3 +142,9 @@ flowchart LR
 server 使用 cn.studyflow 根包，启动类扫描 common、exception 和 health。请求由 HealthController 调用 HealthMapper，MyBatis 代理经 HikariCP 和 Connector/J 访问本机测试库。当前常量查询无需额外业务层。响应使用 ApiResponse，错误由 ApiExceptionHandler 处理。仅监听 127.0.0.1，未引入认证模块或业务端点。
 
 实际解析版本为 Java 21.0.13.1、Maven 3.9.16、Spring Boot 4.2.0、Spring MVC 7.1.0、MyBatis-Plus 3.5.19、HikariCP 7.1.0、Connector/J 26.10.0、Hibernate Validator 9.1.6.Final、Logback 1.6.6、JUnit Jupiter 6.1.3。MySQL 服务端 8.4.13。依赖树可在 server 运行 ./mvnw dependency:tree 查看。
+
+## 第十九阶段 · 实际认证组件
+
+Boot 4.2.0 的 spring-boot-starter-security-oauth2-resource-server 引入 Spring Security 7.2.0 与 Nimbus JOSE JWT 10.9.1。未单独覆盖 BOM，Argon2id 另配 bcprov-jdk18on 1.87。核对[官方依赖表](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html)、[资源服务器](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html)、[口令编码](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)及 [CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)。
+
+security 负责密钥加载、签发、解码和过滤器链。identity 负责用户、会话、认证输入输出与本地引导。数据库表仍是 app_user 和 auth_session，真实 JWT 请求通过过滤器后进入 Controller。前端未切换。

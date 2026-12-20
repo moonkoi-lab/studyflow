@@ -7,6 +7,7 @@ import type { FormInstance } from "element-plus";
 import { useLayout } from "@/layout/hooks/useLayout";
 import { useUserStoreHook } from "@/store/modules/user";
 import { initRouter, getTopMenu } from "@/router/utils";
+import { isAxiosError } from "axios";
 import Brand from "./Brand.vue";
 defineOptions({ name: "Login" });
 
@@ -34,9 +35,16 @@ const onLogin = async () => {
     }
     await initRouter();
     await router.push(getTopMenu(true).path);
-    ElMessage.success("登录成功");
-  } catch {
-    ElMessage.error("登录失败，请稍后重试");
+    if (useUserStoreHook().id) ElMessage.success("登录成功");
+  } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : 0;
+    ElMessage.error(
+      status === 401
+        ? "登录失败，请检查账号和密码"
+        : status === 429
+          ? "操作频繁，请稍后重试"
+          : "登录失败，请稍后重试"
+    );
   } finally {
     loading.value = false;
   }

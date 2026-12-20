@@ -1,38 +1,13 @@
 # API 现状与接口设计
 
-前半部分记录历史 Mock，正式接口建议见本文第十七阶段评审稿。
-
-更新：2026-12-16。**以下接口仅描述现有模板/Mock 适配，不是已确认的 Spring Boot 契约。** 当前只有第十八阶段健康检查已实现；任务、小组和管理接口的路径、DTO、错误码一律待确认。
-
-## 当前调用入口
-
-请求必须复用 [Axios 封装](../web/src/utils/http/index.ts)，登录通过 [用户 Store](../web/src/store/modules/user.ts)。当前 Axios 超时为 10000ms；请求返回 response.data；未配置 baseURL，Vite proxy 为空。相对路径由现有 Mock 支撑，不代表部署已有后端反向代理。
-
-| 方法与路径（现有代码） | 调用位置                            | 请求 / 响应现状                                                                                               | 限制                                              |
-| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| POST /login            | src/api/user.ts、登录页             | 演示账号传 username/password，注册账号在本地验证后仅传 username；响应 success、data，含用户资料、roles/permissions、accessToken/refreshToken/expires | Mock 按用户名分支，未验证密码；无真实三类业务身份 |
-| POST /refresh-token    | src/api/user.ts、Store、HTTP 拦截器 | 传 refreshToken；响应 success、data 中的 Token/过期时间                                                       | Mock 仅判断字段存在，不能证明有效会话/刷新安全性  |
-| GET /get-async-routes  | src/api/routes.ts、router/utils.ts  | 响应 success 和 data 路由数组                                                                                 | Mock 返回模板权限演示路由，不是已实现管理端       |
-
-现有 type 的 expires 标注 Date，而 Mock 返回日期字符串，auth.ts 再转毫秒时间戳。正式接口必须明确传输格式和时区，不能直接把 TypeScript Date 当 JSON 契约。
-
-2026-12-16 一级导航仅扩展现有登录 Mock 的用户资料和组长演示标记，响应结构与请求路径未改变，见 [PERMISSIONS](PERMISSIONS.md)。新增 `/calendar`、`/groups`、`/admin` 等是浏览器页面路由，不是后端 API。
-
-## 当前认证与错误处理行为
-
-- 请求白名单是 /login、/refresh-token；其他请求在存在有效 Token 时附带 Bearer Authorization。
-- Token 相关信息写入 authorized-token Cookie，用户/角色等信息写入 user-info 本地存储，并有 multiple-tabs 标识；这是当前实现，不是对最终安全策略的批准。
-- Token 过期会通过现有 Store 尝试刷新并重放排队请求。第十二阶段已验证刷新请求返回 401 时两个等待请求均被拒绝并登出。
-- 当前 Store 登出清理本地状态并重置路由，没有服务端注销 API。
-- 请求异常当前向调用方 reject，登录页显示 ElMessage；全局 401/403、业务错误、刷新失败与会话失效策略尚未统一确认。
-- 不在文档、日志或截图中记录真实密码和完整 Token；本文件不复制演示 Token 值。
+认证以文末第十九阶段实测契约为准。其余模块按 PLANS 在各自阶段确认并联调。开发环境的 /get-async-routes 只提供模板路由，不提供登录身份。
 
 ## 正式契约待确认项
 
 | 领域          | 必须确认的内容                                                                                     | 关联需求       |
 | ------------- | -------------------------------------------------------------------------------------------------- | -------------- |
 | 通用规范      | 路径及版本策略、方法、字段命名/类型、必填/空值、分页/排序/筛选、响应结构、HTTP 与业务码、时间/时区 | F-01–F-15      |
-| 认证          | 注册流程、用户名/邮箱规则、Token/会话策略、刷新并发及轮换、失效/退出、禁用用户、密码规则           | F-01/N-01      |
+| 认证扩展 | 邮箱登录未启用，资料更新和修改密码另行确认 | F-01/N-01 |
 | 个人任务/进度 | 新建编辑/查询、子项操作、进度记录、状态转换、重复提交/并发冲突                                     | F-02–F-06/N-02 |
 | 小组/评论     | 小组成员、加入退出、分配/反馈、评论读写、只读范围、数据归属                                        | F-07–F-09/N-01 |
 | 管理          | 用户/小组/系统类别/公告的维护边界、发布可见范围、受引用数据的删除行为                              | F-11–F-14      |
@@ -42,15 +17,15 @@
 
 ## 联调与契约变更
 
-确认契约 → 在当前 API/类型/Store 上必要适配 → 按 TESTING 覆盖正常/异常/越权/刷新/并发 → 关闭生产 Mock 并验证真实数据 → 记录兼容与回归结果。
+按模块确认契约 → 实现服务端接口、持久化及授权 → 通过接口测试 → 在现有 Axios、类型与 Store 上接入并替换本模块 Mock → 联调回归 → 维护学习文档 → 等待验收。
 
 关联文档：[DATABASE](DATABASE.md)、[PERMISSIONS](PERMISSIONS.md)、[DECISIONS](DECISIONS.md)。API 变更只在本文维护，其他文档链接到接口条目；不修改后端前先处理 DEC-P01/P02 等阻塞。
 
-第十二阶段未新增注册接口。仅在当前 Mock 流程中使用普通学习者登录响应并关联本次注册身份。普通请求 HTTP 401 退出登录，403 跳转无权限页，登录及刷新请求由各自流程处理。后端契约未定。
+第十二阶段的前端演示注册和模拟登录已由第十九阶段真实接口替换。
 
 ## 第十七阶段 · HTTP 接口评审稿
 
-以下路径均相对 /api/v1，未实现。上文保留 Mock 调用事实。现有 Axios 统一配置 baseURL，保留 /login、/refresh-token 相对路径。联调前调整白名单、过期时间解析和凭据处理，移除 Mock 身份兜底。
+以下路径相对 /api/v1，属于原始评审稿。认证已落地，字段及错误处理以第十九阶段为准。
 
 ### 公共协议
 
@@ -161,3 +136,48 @@ view 可取 all、today、tomorrow、week、assigned、inbox、completed、trash
 ```json
 {"success":true,"data":{"status":"UP"},"message":"成功","requestId":"example-18","code":null,"fieldErrors":{}}
 ```
+
+## 第十九阶段 · 已实现的认证接口
+
+以下路径相对 /api/v1。请求和响应使用 JSON，Cookie 只经同源 HTTPS 传输。成功响应沿用 ApiResponse，失败时 data=null。所有写请求建议带 CSRF 请求头。
+
+| 方法与路径 | 入参及凭据 | 成功结果 |
+| --- | --- | --- |
+| GET /csrf | 无 | 200，data.headerName、data.token，保存响应 Cookie |
+| POST /register | username、email、password，可选 confirmPassword | 201，data.id 为字符串，data.username。额外字段拒绝 |
+| POST /login | username、password | 200，Session 和 sf_refresh Cookie |
+| POST /refresh-token | 空正文，提交旧 sf_refresh 和 CSRF，不带过期 Bearer | 200，新的 Session 和轮换后的 Cookie |
+| GET /me | Authorization: Bearer 加访问 JWT | 200，Profile，不使用客户端指定的用户 ID |
+| POST /logout | 有效 Bearer、CSRF | 200，data=null，清 Cookie 并撤销当前会话 |
+
+示意注册请求，密码占位符不代表真实凭据。
+
+```json
+{"username":"example-user","email":"example@example.invalid","password":"<用户输入>","confirmPassword":"<用户输入>"}
+```
+
+登录请求只传 username、password。以下为 Session 响应格式示意。Profile 使用相同资料字段，去掉 roles、permissions、accessToken、expires。
+
+```json
+{
+  "success":true,
+  "data":{
+    "id":"42","username":"example-user","nickname":"example-user",
+    "email":"example@example.invalid","avatar":null,"role":"LEARNER",
+    "enabled":true,"status":"ENABLED","version":0,"roles":["common"],
+    "permissions":["permission:btn:add","permission:btn:edit"],
+    "accessToken":"<已省略>","expires":"2026-12-20T06:15:00Z"
+  },
+  "message":"成功","requestId":"example-19","code":null,"fieldErrors":{}
+}
+```
+
+错误包括 400 INVALID_INPUT、401 SESSION_INVALID、403 FORBIDDEN（含 CSRF 失败）、409 DUPLICATE、429 RATE_LIMITED。管理员 role=ADMIN、roles=["admin"]、permissions=["*:*:*"]。这些界面标志不能替代后台角色检查。没有上线任何管理员探测路由。
+
+### Vue 接入与模块边界
+
+1. 登录和注册复用 [现有 Axios](../web/src/utils/http/index.ts) 与 [用户 Store](../web/src/store/modules/user.ts)。注册发送 confirmPassword，成功回登录。登录按用户名查询，邮箱不唯一，原有“用户名 / 邮箱”提示暂保留，不支持按邮箱查找。
+2. 浏览器同源访问 /api/v1。每次认证 POST 前 GET /csrf，携带返回的请求头。登录、注册和刷新不带 Bearer。JWT 只存运行期内存，expires 用 Date.parse 解析。localStorage 只为认证保存随机会话标记，不能凭此登录。刷新依赖 HttpOnly Cookie。
+3. 重载有标记时先轮换，再通过 GET /me 复核本人及平台角色。路由守卫按 ADMIN、LEARNER 映射 admin、common。并发刷新共用 Promise，支持 Web Locks 的浏览器还会串行执行跨标签页的登录、刷新与退出。其他标签页收到标记变化后重载。
+4. 受保护请求过期先刷新，401 最多重放一次，刷新被拒绝回登录。无权访问管理页面转 /access-denied。认证表单错误在原页反馈，退出需调用服务端，网络异常提示重试。后端不可用时禁止模拟认证成功。
+5. 其他模块开发期使用 real: 加用户字符串 ID 作为 Mock 关联键。后台演示用户、设置页模拟改密均不影响真实账号。生产构建禁用模拟路由服务，尚未接入的业务展示占位，后续逐模块替换。

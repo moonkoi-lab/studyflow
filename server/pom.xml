@@ -22,6 +22,17 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
+        <!-- 资源服务器核验 Bearer JWT，Spring Security 及 JOSE 版本由 Boot BOM 管理。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- Spring Security 的 Argon2PasswordEncoder 使用 Bouncy Castle 实现。 -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.87</version>
+        </dependency>
         <!-- 在请求进入业务逻辑前校验参数。 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

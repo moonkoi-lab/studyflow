@@ -4,10 +4,9 @@ import { useRouter } from "vue-router";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import Brand from "./Brand.vue";
 import { accountRules } from "./utils/accountRules";
-import { registerAccount } from "@/mocks/registration";
-import { useUserStore } from "@/store/modules/user";
-const router = useRouter(),
-  user = useUserStore();
+import { registerUser } from "@/api/user";
+import { isAxiosError } from "axios";
+const router = useRouter();
 const form = ref<FormInstance>(),
   busy = ref(false);
 const data = reactive({ username: "", email: "", password: "", confirm: "" });
@@ -28,16 +27,24 @@ async function submit() {
   try {
     if (!(await form.value?.validate().catch(() => false))) return;
     const { username, email, password } = data;
-    if (!(await registerAccount(username, password))) {
-      ElMessage.error("用户名已存在");
-      return;
-    }
-    user.profiles[username] = { email };
+    await registerUser({
+      username,
+      email,
+      password,
+      confirmPassword: data.confirm
+    });
     data.password = data.confirm = "";
     await router.replace("/login");
     ElMessage.success("注册成功，请使用用户名登录");
-  } catch {
-    ElMessage.error("注册失败，请稍后重试");
+  } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : 0;
+    ElMessage.error(
+      status === 409
+        ? "用户名已存在"
+        : status === 400
+          ? "请检查注册信息"
+          : "注册失败，请稍后重试"
+    );
   } finally {
     busy.value = false;
   }

@@ -14,7 +14,7 @@ const detail = computed(() =>
   selected.value ? store.rows.find(a => a.id === selected.value) : store.rows[0]
 );
 watch(
-  () => user.username,
+  () => user.businessId,
   () => {
     selected.value = undefined;
   },

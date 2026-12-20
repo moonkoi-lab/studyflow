@@ -2,6 +2,10 @@ package cn.studyflow;
 
 import cn.studyflow.health.mapper.HealthMapper;
 import jakarta.validation.Valid;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +30,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** 用 Mapper 替身覆盖正常、失败和参数校验分支，真实 MySQL 需要另行验证。 */
 @SpringBootTest
 @ActiveProfiles("test")
-@Import(HealthTest.ValidationProbe.class)
+@Import({HealthTest.ValidationProbe.class, HealthTest.TestKeys.class})
 class HealthTest {
+    /** 使用临时密钥构建完整安全链，单元测试不依赖个人配置。 */
+    @TestConfiguration
+    static class TestKeys {
+        @Bean
+        KeyPair signingKeys() throws Exception {
+            var generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(3072);
+            return generator.generateKeyPair();
+        }
+    }
+
     @MockitoBean
     HealthMapper mapper;
 

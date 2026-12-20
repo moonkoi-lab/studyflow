@@ -255,3 +255,34 @@ macOS、Node 22.20.0，CHOKIDAR_USEPOLLING=true pnpm dev --host 127.0.0.1，临�
 - 获用户授权后，以本机私有配置查询 MySQL 8.4.13，确认 studyflow_test 不存在。批处理执行 sql/01-init.sql 成功，随后执行 sql/02-verify.sql。information_schema 返回 14 表、116 列、14 主键、8 唯一约束、21 外键、30 CHECK。临时脚本比对名称、类型、空值、默认、自增和自动更新时间、外键及含主键的 42 个索引列顺序与唯一性，均匹配。无种子数据，未写其他库。未执行破坏性重建或逐项反例插入。
 - 使用 java -jar 在回环动态端口启动实际应用。GET /api/v1/health 对本机测试库返回 200 UP。临时进程覆盖 JDBC URL 指向不可用回环端口，返回 503 DATABASE_UNAVAILABLE。两个进程的未知路径均返回 404 NOT_FOUND，并已停止。未停止 MySQL 服务。
 - Git 忽略 server/.env.local 和 target，私有配置权限 600。web 下 pnpm typecheck、pnpm build 通过，无前端文件改动。没有重跑浏览器全流程或接入后端业务。
+
+## 第十九阶段 · 2026-12-20
+
+本机 JDK 21.0.13.1、Wrapper Maven 3.9.16、Spring Boot 4.2.0、MySQL 8.4.13。所有命令在 server 目录运行。默认构建不自动写入本机数据库，独立集成测试需明确授权和本机私有配置。
+
+| 命令 | 结果 |
+| --- | --- |
+| ./mvnw clean verify | 5 项通过，失败、错误、跳过均 0。HealthTest 4 项、LoginLimiterTest 1 项，完成打包 |
+| ./mvnw -Dtest=AuthenticationIT test | 6 项通过，失败、错误、跳过均 0。真实 HTTP、过滤器、Mapper 与 MySQL |
+| git diff --check | 通过 |
+
+### 实库验证范围
+
+- AuthenticationIT 在本地启动随机端口，校验连接目标为 127.0.0.1:3306/studyflow_test。每项使用随机账号和随机口令，清理只匹配自己的用户名和邮箱。开始和结束时 app_user、auth_session 均为 0 行。
+- validatesInputAndRejectsPrivilegeFields 验证空白用户名、错误邮箱、短密码、确认不一致、非法指定 ADMIN 或 LEADER 返回 400，缺少 CSRF 返回 403。
+- concurrentRegistrationAndPasswordStorage 验证同名并发注册分别返回 201、409，核对 LEARNER、Argon2id 前缀和 PasswordEncoder.matches。
+- rejectsInvalidCredentialsAndRevokesDisabledAccounts 验证未知账号、错密、停用登录统一 401。停用后访问触发全部会话撤销，重新启用后原访问和刷新凭据仍无效。
+- verifiesIdentityAndRealTimeRole 验证健康接口、无令牌、格式错误、篡改及已签名过期令牌、RS256 与 900 秒期限、查询参数无法替换本人身份。测试临时修改真实平台角色并重新登录，管理员探测资源依次拒绝、允许、撤权后拒绝。探测路由只存在于测试中。
+- rotatesOnceAndRevokesOnlyCurrentSession 验证 HttpOnly、SameSite=Strict 和 Secure 属性，刷新轮换、旧凭据失效、退出撤销当前会话的所有访问凭据，另一设备不受影响。
+- concurrentRefreshKeepsAbsoluteDeadline 验证同一 Cookie 并发刷新分别返回 200 和 401，七天绝对截止时间不变。
+- Java HTTP 客户端在本机回环显式携带 Cookie。此组 Java 测试未覆盖浏览器交互，见下方补充。长期管理员引导、生产部署和负载未测试。Mockito 动态代理产生 JDK 提示，未关闭任何安全校验。
+
+### 第十九阶段认证联调补充 · 2026-12-20
+
+- 在 server/ 重跑 ./mvnw clean verify（5 项）和 ./mvnw -Dtest=AuthenticationIT test（6 项）。两次 BUILD SUCCESS，失败、错误与跳过均为 0。独立集成测试使用本机 studyflow_test。
+- 在 web/ 执行 pnpm typecheck 和 pnpm build，最终均通过。变更的前端源码及新增 WorkspaceTaskMenu.vue 通过 pnpm exec eslint，git diff --check 通过。首次检查发现类型问题和生产包包含示例成员，修正后再次构建。检索 dist 的 JS 未检出“演示组长”“演示学习者”、旧演示密码字面量或 /get-async-routes。此抽查不等于完整生产验收。
+- 使用临时 Playwright 脚本驱动 Chrome，1440 × 784，Vite 本机 HTTPS 8859 代理到 Spring Boot 18080。测试上下文信任本次临时自签证书，未修改系统信任或关闭服务端 CSRF。匿名访问后台转登录、注册 201、错误密码 401、登录 200、/me 200、刷新网页后 HttpOnly Secure 刷新 Cookie 轮换、退出 200 且 Cookie 清除均通过。
+- 普通用户不显示管理菜单，直访 /admin 转 403 页面。第一个用户快捷创建模拟任务后退出，第二个新用户任务为空。仅将本轮临时用户改为 ADMIN，重登后菜单可见并进入后台。停用该账号后 /me、刷新和再次登录均返回 401，回到登录页。本轮只清理匹配随机用户名及邮箱的测试会话和账号，复查账号为 0。管理页面内容仍为开发 Mock。
+- 浏览器故障注入仅拦截首个或两个并发 /me 请求返回 401，真实刷新和重放均成功，两条并发请求只触发一次刷新。另一次主动中断登录请求，页面提示失败并停留于登录页。未在浏览器自然等待 15 分钟或 7 天，过期 JWT 由 Java 集成测试覆盖。未执行多标签页竞态和其他业务全量回归。
+- 截图包括 [登录](ui/auth-integration/login.png)、[注册](ui/auth-integration/register.png)、[学习者](ui/auth-integration/learner.png)、[越权](ui/auth-integration/denied.png)、[管理入口](ui/auth-integration/admin.png)。本轮未修改视觉设计。
+- 后续模块先验证接口与 MySQL 数据、权限及异常路径，再切换对应 Vue 数据源。回归需检查断网无 Mock 回退、跨账号隔离和前序模块联动，按模块保留证据与学习文档。

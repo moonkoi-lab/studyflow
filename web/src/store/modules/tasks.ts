@@ -48,7 +48,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     if (demoAccount(id))
       accounts.value.set(id, createTaskSnapshot(today.value));
   function accountTasks() {
-    const id = user.username;
+    const id = user.businessId;
     const saved = accounts.value.get(id);
     if (saved) return saved;
     const data = createTaskSnapshot(today.value);
@@ -63,7 +63,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   const collapsed = ref(false);
   const selectedId = ref<string>();
   watch(
-    () => user.username,
+    () => user.businessId,
     () => {
       today.value = dayjs().format("YYYY-MM-DD");
       snapshot.value = accountTasks();
@@ -76,7 +76,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   const catalog = ref(createCategories());
   const validCategory = (id: string) =>
     !id || catalog.value.some(c => c.id === id && c.enabled);
-  const access = groupAccess(() => user.username, today.value, validCategory);
+  const access = groupAccess(() => user.businessId, today.value, validCategory);
   const tasks = computed(() =>
     user.account?.enabled
       ? [...snapshot.value.tasks, ...access.visible.value]
@@ -376,7 +376,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     if (!task || !canToggle(task) || !content.trim()) return;
     task.comments.push({
       at: Date.now(),
-      authorId: user.username,
+      authorId: user.businessId,
       name: user.nickname || user.username,
       avatar: user.avatar,
       content: content.trim()

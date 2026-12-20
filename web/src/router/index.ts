@@ -1,21 +1,12 @@
 import { useUserStore } from "@/store/modules/user";
-import { useTaskStore } from "@/store/modules/tasks";
-import { registered, demoAccount } from "@/mocks/registration";
-// import "@/utils/sso";
-import Cookies from "js-cookie";
+
 import { getConfig } from "@/config";
 import NProgress from "@/utils/progress";
 import { buildHierarchyTree } from "@/utils/tree";
 import remainingRouter from "./modules/remaining";
 import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
 import { usePermissionStoreHook } from "@/store/modules/permission";
-import {
-  isUrl,
-  openLink,
-  cloneDeep,
-  isAllEmpty,
-  storageLocal
-} from "@pureadmin/utils";
+import { isUrl, openLink, cloneDeep, isAllEmpty } from "@pureadmin/utils";
 import {
   ascending,
   getTopMenu,
@@ -33,13 +24,7 @@ import {
   type RouteComponent,
   createRouter
 } from "vue-router";
-import {
-  type DataInfo,
-  getToken,
-  userKey,
-  removeToken,
-  multipleTabsKey
-} from "@/utils/auth";
+import { removeToken } from "@/utils/auth";
 
 /** 自动导入全部静态路由，无需再手动引入！匹配 src/router/modules 目录（任何嵌套级别）中具有 .ts 扩展名的所有文件，除了 remaining.ts 文件
  * 如何匹配所有文件请看：https://github.com/mrmlnc/fast-glob#basic-syntax
@@ -123,7 +108,7 @@ const whiteList = ["/login", "/register"];
 
 const { VITE_HIDE_HOME } = import.meta.env;
 
-router.beforeEach((to: ToRouteType, _from, next) => {
+router.beforeEach(async (to: ToRouteType, _from, next) => {
   to.meta.loaded = loadedPaths.has(to.path);
 
   if (!to.meta.loaded) {
@@ -137,7 +122,7 @@ router.beforeEach((to: ToRouteType, _from, next) => {
       handleAliveRoute(to);
     }
   }
-  const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
+
   const externalLink = isUrl(to?.name as string);
   if (!externalLink) {
     to.matched.some(item => {
@@ -147,23 +132,8 @@ router.beforeEach((to: ToRouteType, _from, next) => {
       else document.title = item.meta.title as string;
     });
   }
-  let token: DataInfo<number> | undefined;
-  try {
-    token = getToken();
-  } catch {
-    removeToken();
-  }
   const user = useUserStore();
-  if (
-    user.account?.enabled &&
-    user.username === userInfo?.username &&
-    Cookies.get(multipleTabsKey) &&
-    userInfo?.username &&
-    token?.accessToken &&
-    token.expires > Date.now() &&
-    userInfo.expires > Date.now() &&
-    (demoAccount(userInfo.username) || registered(userInfo.username))
-  ) {
+  if (await user.ensureSession()) {
     if (whiteList.includes(to.matched.at(-1)?.path ?? to.path))
       return next(
         _from.name && !whiteList.includes(_from.path) ? _from.fullPath : "/"
@@ -171,10 +141,14 @@ router.beforeEach((to: ToRouteType, _from, next) => {
     if (to.meta.activePath === "/admin" && !user.canAdmin)
       return next("/access-denied");
     // 无权限跳转403页面
-    if (to.meta?.roles && !isOneOfArray(to.meta?.roles, userInfo?.roles)) {
+    if (to.meta?.roles && !isOneOfArray(to.meta?.roles, user.roles)) {
       return next({ path: "/access-denied" });
     }
-    if (to.name === "StudyGroups" || to.name === "Welcome") {
+    if (
+      import.meta.env.DEV &&
+      (to.name === "StudyGroups" || to.name === "Welcome")
+    ) {
+      const { useTaskStore } = await import("@/store/modules/tasks");
       const tasks = useTaskStore();
       const result =
         to.name === "StudyGroups" &&

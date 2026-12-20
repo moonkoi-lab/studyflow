@@ -5,10 +5,11 @@ import { useUserStoreHook } from "@/store/modules/user";
 import PrimaryNavigation from "./index.vue";
 import { primaryNavigationItems, canAccessNavigation } from "./navigation";
 
-import TaskMenu from "@/components/TaskMenu/index.vue";
-import { useTaskStore } from "@/store/modules/tasks";
-
-const tasks = useTaskStore();
+// 任务接口尚未接入，生产构建不加载开发用任务数据。
+import { defineAsyncComponent } from "vue";
+const WorkspaceTaskMenu = import.meta.env.DEV
+  ? defineAsyncComponent(() => import("./WorkspaceTaskMenu.vue"))
+  : null;
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStoreHook();
@@ -26,8 +27,12 @@ const user = computed(() => ({
 watch(
   () => userStore.roles,
   roles => {
-    if (route.meta.roles && !canAccessNavigation(route.meta, roles)) {
-      router.replace("/welcome");
+    if (
+      userStore.id &&
+      route.meta.roles &&
+      !canAccessNavigation(route.meta, roles)
+    ) {
+      router.replace("/access-denied");
     }
   }
 );
@@ -43,22 +48,8 @@ watch(
       @refresh="router.go(0)"
       @logout="userStore.logOut()"
     />
-    <TaskMenu
-      v-if="['/welcome', '/search'].includes(route.path)"
-      v-show="!tasks.collapsed"
-      :data="tasks.menu"
-      :active="tasks.currentItem(route.query.task).id"
-      @select="router.push({ path: '/welcome', query: { task: $event } })"
-      @action="
-        (action, section) =>
-          router.push({
-            path: '/welcome',
-            query: {
-              task: 'manage',
-              create: action === 'new' ? section : undefined
-            }
-          })
-      "
+    <WorkspaceTaskMenu
+      v-if="WorkspaceTaskMenu && ['/welcome', '/search'].includes(route.path)"
     />
     <main class="studyflow-workspace__content">
       <router-view />

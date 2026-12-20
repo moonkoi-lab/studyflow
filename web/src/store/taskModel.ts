@@ -96,7 +96,7 @@ export function matches(task: Task, view: string, today: string) {
     case "completed":
       return progress(task) === 100;
     case "assigned":
-      return task.group?.assignee === useUserStore().username && !!task.group;
+      return task.group?.assignee === useUserStore().businessId && !!task.group;
     case "today":
       return task.due === today;
     case "tomorrow":
@@ -124,7 +124,8 @@ export type TaskAction = keyof typeof actionLabels;
 
 export function actionsFor(task: Task): TaskAction[] {
   if (task.group)
-    return !task.group.frozen && task.group.assignee === useUserStore().username
+    return !task.group.frozen &&
+      task.group.assignee === useUserStore().businessId
       ? ["view", "update"]
       : ["view"];
   if (task.trashed) return ["restore", "purge"];
@@ -137,7 +138,7 @@ export function canToggle(task: Task) {
   return (
     !task.trashed &&
     (!task.group ||
-      (!task.group.frozen && task.group.assignee === useUserStore().username))
+      (!task.group.frozen && task.group.assignee === useUserStore().businessId))
   );
 }
 

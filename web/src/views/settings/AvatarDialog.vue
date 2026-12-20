@@ -6,7 +6,7 @@ import TaskDialog from "../welcome/TaskDialog.vue";
 import { useUserStore } from "@/store/modules/user";
 const emit = defineEmits<{ close: [] }>();
 const user = useUserStore(),
-  id = user.username;
+  id = user.businessId;
 const preview = ref(""),
   name = ref(""),
   loading = ref(false),

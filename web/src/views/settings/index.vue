@@ -21,7 +21,7 @@ const visible = reactive({ current: false, next: false, again: false });
 const password = reactive({ current: "", next: "", again: "" });
 const busy = reactive({ basic: false, security: false });
 watch(
-  () => user.username,
+  () => user.businessId,
   () => {
     editing.value = false;
     draft.name = user.profile.name;
@@ -34,13 +34,13 @@ watch(
   { immediate: true }
 );
 async function save(kind: "basic" | "security") {
-  const id = user.username;
+  const id = user.businessId;
   if (busy[kind]) return;
   busy[kind] = true;
   try {
     const form = kind === "basic" ? basic : security;
     if (!(await form.value?.validate().catch(() => false))) return;
-    if (!id || id !== user.username) return;
+    if (!id || id !== user.businessId) return;
     if (kind === "basic") {
       user.updateProfile(id, {
         name: draft.name.trim(),

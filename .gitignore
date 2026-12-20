@@ -12,3 +12,4 @@
 /server/config/application-*.properties
 /server/.idea/
 /server/*.iml
+/server/.keys/
