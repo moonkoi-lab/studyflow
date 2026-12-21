@@ -1,6 +1,6 @@
 # 任务与当前状态
 
-最近更新：2026-12-21。第二十阶段见 T-08d。
+最近更新：2026-12-21。第二十一阶段见 T-08e。
 
 ## 状态规则
 
@@ -29,8 +29,9 @@
 | T-08a | 第十七阶段 · 技术选型、架构、E-R、字典、API、权限与计划 | 待验收 | [架构入口](docs/ARCHITECTURE.md)、[决策清单](docs/DECISIONS.md)、[学习导读](docs/learning/backend/README.md)。用户已确认第十八阶段所需版本、统一响应、健康路径和数据库字典，其余业务契约待确认 |
 | T-08b | 第十八阶段 · Spring Boot 工程与 MySQL 初始化 | 待验收 | [运行方式](README.md)、[测试记录](docs/TESTING.md)、[学习文档](docs/learning/backend/01-project-initialization.md)。仅本机 studyflow_test，未开发认证业务 |
 | T-08c | 第十九阶段 · 用户认证、平台权限及 Vue 联调 / F-01 | 待验收 | [接口](docs/API.md)、[安全模型](docs/PERMISSIONS.md)、[测试记录](docs/TESTING.md)、[学习笔记](docs/learning/backend/02-authentication-and-security.md)。真实认证接入，其他模块仅开发环境模拟，等待用户验收 |
-| T-08d | 第二十阶段 · 个人任务与分类联调 | 待验收 | [接口](docs/API.md)、[测试记录](docs/TESTING.md)、[学习笔记](docs/learning/backend/03-task-management.md)。小组与评论留待下一阶段 |
-| T-09 | 模块联调及核心测试 / N-01–N-03 | 进行中 | 认证和个人任务证据见 T-08c、T-08d，后续模块随各阶段接入，第 23 阶段统一回归 |
+| T-08d | 第二十阶段 · 个人任务与分类联调 | 待验收 | [接口](docs/API.md)、[测试记录](docs/TESTING.md)、[学习笔记](docs/learning/backend/03-task-management.md)。小组与评论见 T-08e |
+| T-08e | 第二十一阶段 · 小组协作、单人分配与评论联调 | 待验收 | [接口](docs/API.md)、[双账号测试与截图](docs/TESTING.md)、[学习笔记](docs/learning/backend/04-group-collaboration.md)。管理端组长转让留到第二十二阶段 |
+| T-09 | 模块联调及核心测试 / N-01–N-03 | 进行中 | 认证、个人任务和协作证据见 T-08c、T-08d、T-08e，后续模块随各阶段接入，第 23 阶段统一回归 |
 | T-10  | 部署、论文与答辩 / D-01、D-03                                | 待开发 | DEPLOYMENT 是准备清单，未生产部署；学校日期差异与部署方式 DEC-P09/P10                                                                                 |
 | T-11  | 反馈、设置等扩展                                             | 待确认 | 按 DEC-P11 排期；不能代替学校必做范围                                                                                                                 |
 

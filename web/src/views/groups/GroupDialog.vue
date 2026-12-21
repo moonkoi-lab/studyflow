@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, reactive } from "vue";
+import { candidates } from "@/api/tasks";
+import { watch, ref, reactive } from "vue";
 import { ElMessage, type FormInstance } from "element-plus";
 import TaskDialog from "../welcome/TaskDialog.vue";
 import { useTaskStore } from "@/store/modules/tasks";
@@ -19,12 +20,33 @@ const labels = {
   join: ["加入学习小组", "加入小组"],
   add: ["添加小组成员", "确认添加"]
 };
-const users = computed(() =>
-  store
-    .candidates(props.id)
-    .filter(p =>
-      (p.id + p.name).toLowerCase().includes(draft.search.trim().toLowerCase())
-    )
+const users = ref<Awaited<ReturnType<typeof candidates>>>([]);
+const loading = ref(false);
+watch(
+  () => draft.search,
+  (keyword, _, cleanup) => {
+    if (props.mode !== "add") return;
+    let active = true;
+    loading.value = true;
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await candidates(props.id, keyword.trim());
+        if (active) users.value = rows;
+      } catch {
+        if (active) {
+          users.value = [];
+          ElMessage.error("获取候选成员失败");
+        }
+      } finally {
+        if (active) loading.value = false;
+      }
+    }, 200);
+    cleanup(() => {
+      active = false;
+      clearTimeout(timer);
+    });
+  },
+  { immediate: true }
 );
 function required(message: string) {
   return { required: true, whitespace: true, message, trigger: "blur" };
@@ -33,10 +55,10 @@ async function submit() {
   if (!(await form.value?.validate().catch(() => false))) return false;
   const error =
     props.mode === "create"
-      ? store.create(draft.name, draft.description)
+      ? await store.create(draft.name, draft.description)
       : props.mode === "join"
-        ? store.join(draft.code)
-        : store.addMembers(props.id, draft.ids);
+        ? await store.join(draft.code)
+        : await store.addMembers(props.id, draft.ids);
   if (error) {
     ElMessage.warning(error);
     return false;
@@ -91,9 +113,9 @@ async function submit() {
             placeholder="搜索用户名或昵称"
             clearable
         /></el-form-item>
-        <el-checkbox-group v-model="draft.ids"
+        <el-checkbox-group v-model="draft.ids" v-loading="loading"
           ><el-checkbox v-for="u in users" :key="u.id" :value="u.id"
-            >{{ u.name }}（{{ u.id }}）</el-checkbox
+            >{{ u.name }}（{{ u.username }}）</el-checkbox
           >
           <p v-if="!users.length">暂无可添加用户</p></el-checkbox-group
         >

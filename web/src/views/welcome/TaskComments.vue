@@ -1,24 +1,15 @@
 <script setup lang="ts">
-import { useUserStore } from "@/store/modules/user";
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { activityTime, canToggle, type Task } from "@/store/taskModel";
 import { useTaskStore } from "@/store/modules/tasks";
 const props = defineProps<{ task: Task }>();
 const store = useTaskStore();
-const user = useUserStore();
-const comments = computed(() =>
-  props.task.comments.map(c => {
-    const author = c.authorId && user.profiles[c.authorId];
-    return author
-      ? { ...c, name: author.name ?? c.name, avatar: author.avatar ?? c.avatar }
-      : c;
-  })
-);
+const comments = computed(() => props.task.comments);
 const draft = ref("");
-function send() {
+async function send() {
   if (!draft.value.trim()) return ElMessage.warning("请输入评论内容");
-  store.comment(props.task.id, draft.value);
+  if (!(await store.comment(props.task.id, draft.value))) return;
   draft.value = "";
 }
 function onEnter(event: KeyboardEvent) {

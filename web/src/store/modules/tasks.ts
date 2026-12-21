@@ -2,6 +2,7 @@ import { ElMessage } from "element-plus";
 import { isAxiosError } from "axios";
 import {
   readTasks,
+  readGroups,
   readCounts,
   type Scope,
   readDetail,
@@ -29,7 +30,6 @@ import {
   matches,
   progress,
   taskStatus,
-  toggleCompletion,
   type Task,
   type TaskDraft,
   type TaskAction
@@ -68,10 +68,10 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     failed = ref(false);
   let scope: Scope = { view: "all" };
   const counts = ref<Record<string, number>>({});
-  // 评论接口留到下一阶段。按当前用户、任务暂存，换账号时清空。
-  const comments = new Map<string, Task["comments"]>();
-  function query(next: Scope) {
-    if (JSON.stringify(next) === JSON.stringify(scope)) return pending;
+  const groups = ref<Awaited<ReturnType<typeof readGroups>>>([]);
+  function query(next: Scope, force = false) {
+    if (!force && JSON.stringify(next) === JSON.stringify(scope))
+      return pending;
     scope = next;
     return reload();
   }
@@ -93,18 +93,17 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       readCounts(),
       readLabels("lists"),
       readLabels("tags"),
-      readCategories()
+      readCategories(),
+      readGroups(scope)
     ])
-      .then(([rows, totals, lists, tags, types]) => {
+      .then(([rows, totals, lists, tags, types, joined]) => {
         if (request !== epoch) return;
         const menu = createTaskMenu();
         for (const section of menu.sections) {
           if (section.id === "lists") section.items = lists;
           if (section.id === "tags") section.items = tags;
         }
-        for (const row of rows) {
-          row.comments = comments.get(row.id) ?? [];
-        }
+        groups.value = joined;
         counts.value = totals;
         snapshot.value = { tasks: rows, menu };
         catalog.value = types;
@@ -112,6 +111,8 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       })
       .catch(error => {
         if (request === epoch) {
+          groups.value = [];
+          snapshot.value.tasks = [];
           failed.value = true;
           report(error);
         }
@@ -125,7 +126,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     () => user.id,
     id => {
       epoch++;
-      comments.clear();
+      groups.value = [];
       scope = { view: "all" };
       counts.value = {};
       selectedId.value = undefined;
@@ -145,10 +146,17 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     try {
       const detail = await readDetail(id);
       if (request === epoch && target.version === detail.version)
-        Object.assign(target, detail, { comments: target.comments });
+        Object.assign(target, detail);
       else if (request === epoch) await reload();
     } catch (error) {
-      if (request === epoch) report(error);
+      if (request === epoch) {
+        report(error);
+        if (
+          isAxiosError(error) &&
+          [403, 404].includes(error.response?.status ?? 0)
+        )
+          await reload();
+      }
     }
   }
   // 写入只提交一次；回读失败时禁止重发已经成功的创建请求。
@@ -171,7 +179,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         report(error);
         if (
           isAxiosError(error) &&
-          [404, 409].includes(error.response?.status ?? 0)
+          [403, 404, 409].includes(error.response?.status ?? 0)
         )
           await reload();
       }
@@ -183,23 +191,14 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   watch(today, () => {
     if (user.id) void reload();
   });
-  const validCategory = (id: string) =>
-    !id || catalog.value.some(c => c.id === id && c.enabled);
-  const access = groupAccess(() => user.businessId, today.value, validCategory);
+  const access = groupAccess(() => user.businessId, today.value);
   const tasks = computed(() =>
-    user.account?.enabled
-      ? [...snapshot.value.tasks, ...access.visible.value]
-      : []
+    user.account?.enabled ? snapshot.value.tasks : []
   );
   const menu = computed(() => {
     const data = snapshot.value.menu;
     function withCount(item: TaskMenuItem) {
-      const count =
-        item.id === "assigned"
-          ? access.visible.value.filter(
-              t => matches(t, "assigned", today.value) && progress(t) < 100
-            ).length
-          : (counts.value[item.id] ?? 0);
+      const count = counts.value[item.id] ?? 0;
       return { ...item, count };
     }
     return {
@@ -221,7 +220,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   }
   function listName(task: Task) {
     return task.group
-      ? (access.api.groups.value.find(g => g.id === task.group?.id)?.name ?? "")
+      ? (task.group.name ?? "")
       : currentItem(task.listId).title;
   }
   function filtered(view: string) {
@@ -360,27 +359,10 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         return toggle(id);
     }
   }
-  // 仅开发环境的已分配小组任务保留原有模拟操作，个人任务始终使用接口。
-  function changeProgress(
-    id: string,
-    change: (task: Task) => void,
-    note?: string
-  ) {
-    const task = tasks.value.find(t => t.id === id);
-    if (!import.meta.env.DEV || !task?.group || !canToggle(task)) return;
-    const from = progress(task);
-    change(task);
-    const to = progress(task);
-    if (from !== to) {
-      const at = Date.now();
-      task.completedAt = to === 100 ? at : undefined;
-      task.history.unshift({ at, from, to, note: note?.trim() });
-    }
-  }
   function toggle(id: string) {
     const task = tasks.value.find(t => t.id === id);
     if (!task || !canToggle(task)) return;
-    if (task.group) return changeProgress(id, toggleCompletion);
+
     return commit(() =>
       write(
         "put",
@@ -400,35 +382,14 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       value > 100
     )
       return false;
-    if (!target.group)
-      return commit(() =>
-        write(
-          "put",
-          "tasks/" + id + "/progress",
-          { progress: value, note },
-          version
-        )
-      );
-    if (value === progress(target)) {
-      // 仅修改本次进度的说明，不制造相同百分比的变更记录。
-      const latest = target.history[0];
-      if (latest && latest.to === value) latest.note = note.trim();
-      else target.progressNote = note.trim();
-      return true;
-    }
-    if (target.steps.length) return false;
-    changeProgress(
-      id,
-      task => {
-        if (value === 100) toggleCompletion(task);
-        else {
-          task.manual = value;
-          delete task.beforeCompletion;
-        }
-      },
-      note
+    return commit(() =>
+      write(
+        "put",
+        "tasks/" + id + "/progress",
+        { progress: value, note },
+        version
+      )
     );
-    return true;
   }
   function saveStep(id: string, title: string, stepId?: string) {
     const task = snapshot.value.tasks.find(t => t.id === id);
@@ -456,39 +417,57 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         )
       );
     }
-    changeProgress(id, task => {
-      const index = task.steps.findIndex(step => step.id === stepId);
-      if (index < 0 || (action === "remove" && task.group)) return;
-      delete task.beforeCompletion;
-      if (action === "toggle") task.steps[index].done = !task.steps[index].done;
-      else {
-        if (task.steps.length === 1) task.manual = progress(task);
-        task.steps.splice(index, 1);
-      }
-    });
   }
   function comment(id: string, content: string) {
     const task = tasks.value.find(t => t.id === id);
-    if (!import.meta.env.DEV || !task || !canToggle(task) || !content.trim())
-      return;
-    if (!task.group) comments.set(id, task.comments);
-    task.comments.push({
-      at: Date.now(),
-      authorId: user.businessId,
-      name: user.nickname || user.username,
-      avatar: user.avatar,
-      content: content.trim()
-    });
+    if (!task || !canToggle(task) || !content.trim()) return false;
+    return commit(() =>
+      write("post", "tasks/" + id + "/comments", { body: content.trim() })
+    );
+  }
+  async function groupWrite(
+    method: "post" | "delete",
+    path: string,
+    body?: object,
+    groupId?: string
+  ) {
+    const version = groups.value.find(g => g.id === groupId)?.version;
+    return (await commit(() => write(method, "groups" + path, body, version)))
+      ? ""
+      : "操作未完成，请检查后重试";
   }
   const platformRows = computed(() =>
-    user.canAdmin
-      ? [...snapshot.value.tasks, ...access.platform.value.tasks].filter(
-          t => !t.trashed
-        )
-      : []
+    user.canAdmin ? access.platform.value.tasks.filter(t => !t.trashed) : []
   );
   return {
-    ...access.api,
+    managedGroups: access.api.managedGroups,
+    maintainGroup: access.api.maintainGroup,
+    groups,
+    groupAccessStatus(id: string, manage: boolean) {
+      const g = groups.value.find(g => g.id === id);
+      return g && (!manage || (g.leader && g.enabled)) ? "allowed" : "denied";
+    },
+    create: (name: string, description: string) =>
+      groupWrite("post", "", { name, description }),
+    join: (inviteCode: string) => groupWrite("post", "/join", { inviteCode }),
+    addMembers: (id: string, userIds: string[]) =>
+      groupWrite("post", "/" + id + "/members", { userIds }, id),
+    removeMember: (id: string, uid: string) =>
+      groupWrite("delete", "/" + id + "/members/" + uid, undefined, id),
+    assign(id: string, assigneeId: string, draft: TaskDraft) {
+      if (!assigneeId) return "请选择负责人";
+      const { title, description, categoryId, dueDate, dueTime, steps } =
+        payload(draft);
+      return groupWrite("post", "/" + id + "/tasks", {
+        assigneeId,
+        title,
+        description,
+        categoryId,
+        dueDate,
+        dueTime,
+        steps
+      });
+    },
     managedCategories: computed(() =>
       user.canAdmin
         ? mockCatalog.value.map(c => ({
@@ -539,7 +518,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     }),
     taskAccess(id: string) {
       if (tasks.value.some(t => t.id === id && !t.trashed)) return "allowed";
-      return access.hasTask(id) ? "denied" : "missing";
+      return "missing";
     },
     loading,
     saving,

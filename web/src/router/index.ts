@@ -151,13 +151,20 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
       const { useTaskStore } = await import("@/store/modules/tasks");
       await useTaskStore().query({ view: "all" });
     }
-    if (
-      (import.meta.env.DEV && to.name === "StudyGroups") ||
-      to.name === "Welcome"
-    ) {
+    if (to.name === "StudyGroups" || to.name === "Welcome") {
       const { useTaskStore } = await import("@/store/modules/tasks");
       const tasks = useTaskStore();
-      if (to.query.taskId !== undefined) await tasks.query({ view: "all" });
+      if (to.name === "StudyGroups") {
+        await tasks.query(
+          {
+            view: "groups",
+            groupId:
+              typeof to.query.group === "string" ? to.query.group : undefined
+          },
+          true
+        );
+      } else if (to.query.taskId !== undefined)
+        await tasks.query({ view: "all" });
       const result =
         to.name === "StudyGroups" &&
         (to.query.group !== undefined || to.query.tab === "members")

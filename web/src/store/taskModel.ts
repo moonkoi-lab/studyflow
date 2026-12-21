@@ -28,7 +28,13 @@ export interface Task {
   listId: string;
   tags: string[];
   due?: string;
-  group?: { id: string; assignee: string; frozen?: boolean };
+  group?: {
+    id: string;
+    assignee: string;
+    name?: string;
+    assigneeName?: string;
+    frozen?: boolean;
+  };
   // 有子项时只用子项计算进度，否则使用手动百分比。
   time?: string;
   description?: string;
@@ -98,7 +104,7 @@ export function matches(task: Task, view: string, today: string) {
     case "completed":
       return progress(task) === 100;
     case "assigned":
-      return task.group?.assignee === useUserStore().businessId && !!task.group;
+      return task.group?.assignee === useUserStore().id && !!task.group;
     case "today":
       return task.due === today;
     case "tomorrow":
@@ -126,8 +132,7 @@ export type TaskAction = keyof typeof actionLabels;
 
 export function actionsFor(task: Task): TaskAction[] {
   if (task.group)
-    return !task.group.frozen &&
-      task.group.assignee === useUserStore().businessId
+    return !task.group.frozen && task.group.assignee === useUserStore().id
       ? ["view", "update"]
       : ["view"];
   if (task.trashed) return ["restore", "purge"];
@@ -140,7 +145,7 @@ export function canToggle(task: Task) {
   return (
     !task.trashed &&
     (!task.group ||
-      (!task.group.frozen && task.group.assignee === useUserStore().businessId))
+      (!task.group.frozen && task.group.assignee === useUserStore().id))
   );
 }
 

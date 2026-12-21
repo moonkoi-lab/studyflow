@@ -10,7 +10,7 @@ import {
 import { useTaskStore } from "@/store/modules/tasks";
 import TaskActionMenu from "./TaskActionMenu.vue";
 import TaskEmpty from "./TaskEmpty.vue";
-defineProps<{ tasks: Task[] }>();
+defineProps<{ tasks: Task[]; assigned?: boolean }>();
 defineEmits<{ command: [task: Task, action: TaskAction] }>();
 const store = useTaskStore();
 </script>
@@ -33,9 +33,11 @@ const store = useTaskStore();
         ></template
       ></el-table-column
     >
-    <el-table-column label="学习清单" :min-width="compact ? 132 : 224"
+    <el-table-column
+      :label="assigned ? '所属小组' : '学习清单'"
+      :min-width="compact ? 132 : 224"
       ><template #default="{ row }">{{
-        row.listId === "inbox" ? "未分类" : store.listName(row)
+        !row.group && row.listId === "inbox" ? "未分类" : store.listName(row)
       }}</template></el-table-column
     >
     <el-table-column label="截止时间" :min-width="compact ? 130 : 174"

@@ -82,7 +82,7 @@ const visible = computed(() =>
     .filtered(view.value.id)
     .filter(
       task =>
-        (!task.group || view.value.id === "assigned") &&
+        (!task.group || calendar.value || view.value.id === "assigned") &&
         passesFilter(task, filter.value)
     )
 );
@@ -204,16 +204,27 @@ function confirm() {
     <TaskBoard
       v-else-if="table"
       :title="view.title"
-      :subtitle="search ? '按名称、类别、状态及标签查询' : '个人任务'"
+      :subtitle="
+        search
+          ? '按名称、类别、状态及标签查询'
+          : view.id === 'assigned'
+            ? '小组任务'
+            : '个人任务'
+      "
     >
       <TaskFilter
         :key="view.id"
         v-model="filter"
         :search="search"
+        :assigned="view.id === 'assigned'"
         :inbox="view.id === 'inbox'"
         @create="formDialog = {}"
       />
-      <TaskTable :tasks="visible" @command="command" />
+      <TaskTable
+        :assigned="view.id === 'assigned'"
+        :tasks="visible"
+        @command="command"
+      />
     </TaskBoard>
     <TaskDetailDialog
       v-if="selected && dialogOpen"

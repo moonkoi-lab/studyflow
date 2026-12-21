@@ -26,10 +26,10 @@ export default {
       name: item.name,
       component: ["tasks", "search", "calendar"].includes(item.id)
         ? () => import("@/views/welcome/index.vue")
-        : !import.meta.env.DEV
-          ? placeholder
-          : item.id === "groups"
-            ? () => import("@/views/groups/index.vue")
+        : item.id === "groups"
+          ? () => import("@/views/groups/index.vue")
+          : !import.meta.env.DEV
+            ? placeholder
             : item.id === "statistics"
               ? () => import("@/views/statistics/index.vue")
               : item.id === "announcements"

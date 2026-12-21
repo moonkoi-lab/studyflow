@@ -190,3 +190,20 @@ view 可取 all、today、tomorrow、week、assigned、inbox、completed、trash
 - 列表与日历行包含详情字段及 steps，tags 为十进制标签 ID 字符串数组。GET /tasks/calendar 按 YYYY-MM-DD 返回日期到任务数组的映射，省略无日期、已删除和无任务的日期。GET /tasks/counts 使用视图名、list-ID 和 tag-ID 作为键，普通角标只计未完成，清单和标签管理的 total 计全部未删除项。
 - POST /tasks 最小正文为 `{"title":"复习事务"}`。PATCH /tasks/{id} 示例为 `{"listId":null,"tagNames":["复习"],"dueDate":"2028-02-29","dueTime":"18:30"}`。设置标签按本人名称解析，禁止提交所有者和 tagIds。steps 整组提交时新项省略 ID。POST 新建任务、子项和分类资源返回 201。
 - PUT completion 代勾剩余项需要 confirmRemaining=true。PUT progress 接受整数 progress 和可选 note。同值可补备注，不增加历史。软删除返回 id、deletedAt、version。永久删除只针对本人垃圾桶，二次确认由界面执行。
+
+## 第二十一阶段 · 小组及任务评论
+
+以上 /groups 路径及任务评论路径已接入 /api/v1。沿用 Bearer、写请求 CSRF 和字符串主键。小组创建、任务分配、评论发布成功返回 201，加入及成员变更返回 200。下面给出请求体示例，编号仅示意。
+
+| 操作 | 请求与返回要点 |
+| --- | --- |
+| GET、POST /groups | 本人有效成员关系对应的组数组，含停用组。创建传 `{"name":"研习组"}`，返回单组 |
+| POST /groups/join | `{"inviteCode":"ABC123"}`，无效或停用返回 400，重复 409 |
+| GET /groups/{id}、GET /groups/{id}/members | 详情含 myRole、version、total、done、members。成员含 role、total、done、rate。普通成员的 inviteCode 为 null |
+| GET /groups/{id}/candidates | keyword 查询用户名或昵称，排除停用账号及在组成员 |
+| POST /groups/{id}/members、DELETE /groups/{id}/members/{userId} | 添加传 `{"userIds":["3","5"]}`，移除无请求体。均传组版本 If-Match，例如 `"1"`。缺失 428，过期 409。加入、批量添加、移除各递增一次 |
+| GET、POST /groups/{id}/tasks | 分页查询。分配示例 `{"assigneeId":"3","title":"练习","steps":[{"title":"阅读","done":false}]}`。不接受私人标签或清单 |
+| GET /tasks?view=assigned、GET /tasks/calendar | 仅返回本人负责且仍在组内的组任务，日历另含个人任务。groupName、assigneeName 供展示。assigned 角标只计未完成 |
+| GET、POST /tasks/{id}/comments | 分页查询，追加传 `{"body":"已完成阅读"}`，返回含作者公开信息的评论。无须任务版本，不改变进度 |
+
+分页请求使用 page、size，默认 1、20，上限 100，按创建时间和 ID 倒序。成员数组按加入时间和成员行 ID 倒序。任务详情、子项勾选、进度、完成恢复及历史继续走第二十阶段接口，写入使用任务版本。其他组员的 allowedActions 仅含 view。

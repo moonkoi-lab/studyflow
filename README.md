@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-截至 2026-12-21，认证、个人任务、子项、进度历史、清单、标签和日历查询使用真实 Spring Boot 与 MySQL。小组、评论、设置、公告与后台等未联调业务仅在开发环境模拟，刷新页面会重置模拟业务数据。历史演示账号不再提供登录资格。见 [TASKS](TASKS.md) 和[认证测试](docs/TESTING.md)。
+截至 2026-12-21，认证、个人任务、子项、进度历史、清单、标签、日历、小组协作与任务评论使用真实 Spring Boot 与 MySQL。设置、公告与后台等未联调业务仅在开发环境模拟，刷新页面会重置模拟业务数据。历史演示账号不再提供登录资格。见 [TASKS](TASKS.md) 和[认证测试](docs/TESTING.md)。
 
 ## 技术栈与目录
 
@@ -19,7 +19,7 @@
 
 ## 后端本地运行
 
-个人任务已持久化。专用库的三项基础类别已补齐，其他本地测试环境见 [数据库说明](docs/DATABASE.md)。建议从 [个人任务学习笔记](docs/learning/backend/03-task-management.md) 了解调用链。
+个人任务已持久化。专用库的三项基础类别已补齐，其他本地测试环境见 [数据库说明](docs/DATABASE.md)。建议从 [个人任务学习笔记](docs/learning/backend/03-task-management.md) 了解调用链。协作与权限见[小组协作学习笔记](docs/learning/backend/04-group-collaboration.md)。
 
 需要 JDK 21。本机 studyflow_test 已初始化，日常启动不要重复建库。首次在新环境运行请先看[数据库准备](docs/DEPLOYMENT.md)。从项目根目录执行以下命令，首次构建需要访问 Maven Central。
 

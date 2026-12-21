@@ -58,6 +58,7 @@ watch(
     assigning.value = false;
     detail.value = feedback.value = search.value = "";
     if (
+      !store.failed &&
       route.path === "/groups" &&
       ((route.query.group && !group.value) ||
         (route.query.tab === "members" && !managing.value))
@@ -80,15 +81,10 @@ function summary(rows: Task[]) {
     rate: rows.length ? Math.round((done * 100) / rows.length) : 0
   };
 }
-const cards = computed(() =>
-  store.groups.map(g => ({
-    ...g,
-    ...summary(all.value.filter(t => t.group?.id === g.id))
-  }))
-);
+const cards = computed(() => store.groups);
 const members = computed(() =>
   group.value?.members
-    .filter(m => (m.name + m.id).includes(search.value.trim()))
+    .filter(m => (m.name + m.username + m.id).includes(search.value.trim()))
     .map(m => ({
       ...m,
       ...summary(tasks.value.filter(t => t.group?.assignee === m.id))
@@ -129,7 +125,7 @@ async function remove(id: string, uid: string) {
     ).catch(() => false))
   )
     return;
-  const error = store.removeMember(id, uid);
+  const error = await store.removeMember(id, uid);
   if (error) ElMessage.warning(error);
   else ElMessage.success("已移除成员");
 }
@@ -143,7 +139,7 @@ async function copy(code: string) {
 }
 </script>
 <template>
-  <div class="collab">
+  <div v-loading="store.loading" class="collab">
     <aside v-if="!store.collapsed">
       <h2>小组协作</h2>
       <p>我的学习小组</p>
@@ -172,7 +168,14 @@ async function copy(code: string) {
         </template>
       </el-menu>
     </aside>
-    <TaskBoard v-if="!group" title="我的小组" subtitle="协作学习，彼此看见进度">
+    <el-button v-if="store.failed" @click="store.reload()"
+      >加载失败，重试</el-button
+    >
+    <TaskBoard
+      v-else-if="!group"
+      title="我的小组"
+      subtitle="协作学习，彼此看见进度"
+    >
       <div class="board-tools">
         <el-button type="primary" @click="mode = 'create'"
           ><Plus />创建小组</el-button
@@ -182,9 +185,7 @@ async function copy(code: string) {
         <article v-for="g in cards" :key="g.id" :title="g.description">
           <Grid />
           <h2>{{ g.name }}</h2>
-          <p>
-            {{ g.leader ? "组长" : "成员" }} · {{ g.members.length }} 名成员
-          </p>
+          <p>{{ g.leader ? "组长" : "成员" }} · {{ g.memberCount }} 名成员</p>
           <el-progress :percentage="g.rate" />
           <el-button @click="go(g.id)">进入小组</el-button>
         </article>
@@ -279,7 +280,7 @@ async function copy(code: string) {
         />
         <el-table-column label="负责人" min-width="170"
           ><template #default="{ row }">{{
-            store.memberName(row.group.assignee)
+            row.group.assigneeName
           }}</template></el-table-column
         >
         <el-table-column label="截止日期" min-width="170"

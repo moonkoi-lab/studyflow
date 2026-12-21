@@ -19,15 +19,19 @@ final class TaskViews {
         LabelView(Label row) { this(row.id(),row.name(),row.color(),utc(row.created()),row.version(),row.total()); }
     }
     record Detail(String id, int version, String title, String description, String categoryId,
-                  String listId, String groupId, String assigneeId, LocalDate dueDate, String dueTime,
+                  String listId, String groupId, String assigneeId, String groupName, String assigneeName, LocalDate dueDate, String dueTime,
                   int progress, String status, Instant completedAt, Instant deletedAt,
                   List<String> tags, List<String> allowedActions, String progressNote, List<StepView> steps) {}
-    static Detail view(Task t, List<String> tags, List<Step> steps) {
-        var actions = t.deletedAt != null ? List.of("restore","purge")
+    static Detail view(Task t, List<String> tags, List<Step> steps, GroupMapper.Assignment assignment, long uid) {
+        boolean writable = assignment != null && assignment.enabled() && t.assigneeId == uid;
+        var actions = t.groupId != null
+                ? (writable ? List.of("view","update","comment") : List.of("view"))
+                : t.deletedAt != null ? List.of("restore","purge")
                 : t.progress == 100 ? List.of("view","reopen","remove")
                 : List.of("view","edit","date","move","tags","remove");
         return new Detail(id(t.id), t.version,t.title,t.description,id(t.categoryId),id(t.listId),
-                null,id(t.assigneeId),t.dueDate,t.dueTime == null ? null : t.dueTime.toString(),
+                id(t.groupId),id(t.assigneeId),assignment == null ? null : assignment.groupName(),
+                assignment == null ? null : assignment.assigneeName(),t.dueDate,t.dueTime == null ? null : t.dueTime.toString(),
                 t.progress,status(t.progress),utc(t.completedAt),utc(t.deletedAt),tags,actions,t.progressNote,
                 steps.stream().map(s -> new StepView(id(s.id),s.title,s.done)).toList());
     }

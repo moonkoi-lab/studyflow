@@ -1,6 +1,7 @@
 package cn.studyflow.task;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,20 +15,44 @@ import static cn.studyflow.task.TaskInput.checkVersion;
 import static cn.studyflow.task.TaskMapper.*;
 import static cn.studyflow.task.TaskViews.*;
 
-/** 个人任务聚合服务。所有入口的 uid 均来自已验签的 JWT，管理员也不能放宽数据范围。 */
+/** 个人与小组任务聚合服务。所有入口的 uid 均来自已验签的 JWT，管理员也不能放宽数据范围。 */
 @Service
 @Transactional(readOnly = true)
 class TaskService {
     private final TaskMapper db;
-    TaskService(TaskMapper db) { this.db = db; }
+    private final GroupService groups;
+    private final GroupMapper collaboration;
 
-    /** 每次读写先约束负责人和空小组，再按 ID 定位。不存在和他人记录统一隐藏。 */
-    private Task owned(long uid, long id) {
-        Task t = db.selectOne(Wrappers.<Task>lambdaQuery().eq(Task::getAssigneeId,uid)
-                .isNull(Task::getGroupId).eq(Task::getId,id));
+    TaskService(TaskMapper db, GroupService groups, GroupMapper collaboration) {
+        this.db = db;
+        this.groups = groups;
+        this.collaboration = collaboration;
+    }
+
+    /** 个人任务严格归属本人，小组任务必须仍在组中。写请求在读已提交隔离下先定位，再加锁复查。 */
+    private Task accessible(long uid, long id, boolean write) {
+        Task t = db.selectById(id);
         if (t == null) throw missing();
+        if (t.groupId == null) {
+            if (t.assigneeId != uid) throw missing();
+            if (write) {
+                lock(uid);
+                t = db.selectOne(Wrappers.<Task>query().eq("id",id).last("FOR UPDATE"));
+                if (t == null || t.groupId != null || t.assigneeId != uid) throw missing();
+            }
+        } else {
+            long groupId = t.groupId;
+            if (write) collaboration.lock(groupId);
+            var group = groups.require(uid,groupId,false);
+            if (write) {
+                t = db.selectOne(Wrappers.<Task>query().eq("id",id).last("FOR UPDATE"));
+                if (t == null || !Objects.equals(t.groupId,groupId)) throw missing();
+                if (!group.enabled() || t.assigneeId != uid) throw GroupService.denied();
+            }
+        }
         return t;
     }
+
     private void lock(long uid) {
         if (db.lockUser(uid) == null) throw new TaskError(401,"SESSION_INVALID","请重新登录");
     }
@@ -53,14 +78,17 @@ class TaskService {
     private List<Detail> details(long uid, List<Task> rows) {
         if (rows.isEmpty()) return List.of();
         var links = links(uid);
+        var ids = rows.stream().filter(t -> t.groupId != null).map(Task::getId).toList();
+        Map<Long,GroupMapper.Assignment> assignments = ids.isEmpty() ? Map.of()
+                : collaboration.assignments(ids).stream().collect(Collectors.toMap(GroupMapper.Assignment::taskId,a -> a));
         var steps = db.pageSteps(rows.stream().map(Task::getId).toList()).stream()
                 .collect(Collectors.groupingBy(s -> s.taskId));
         return rows.stream().map(t -> view(t,links.getOrDefault(t.id,List.of()),
-                steps.getOrDefault(t.id,List.of()))).toList();
+                steps.getOrDefault(t.id,List.of()),assignments.get(t.id),uid)).toList();
     }
     Map<LocalDate,List<Detail>> calendar(long uid, LocalDate from, LocalDate to) {
         var query = new TaskQuery("all",null,null,null,null,null,from,to,null,null);
-        var rows = db.selectList(query.criteria(uid,LocalDate.now(TaskQuery.ZONE))
+        var rows = db.selectList(query.criteria(uid,LocalDate.now(TaskQuery.ZONE),true)
                 .orderByAsc("due_date","due_time IS NULL","due_time","id"));
         return details(uid,rows).stream().collect(Collectors.groupingBy(Detail::dueDate,TreeMap::new,
                 Collectors.toList()));
@@ -83,15 +111,17 @@ class TaskService {
             if (t.listId != null) counts.merge("list-"+t.listId,1L,Long::sum);
             for (String tag : links.getOrDefault(t.id,List.of())) counts.merge("tag-"+tag,1L,Long::sum);
         }
+        var assigned = new TaskQuery("assigned",null,null,null,null,null,null,null,null,null);
+        counts.put("assigned",db.selectCount(assigned.criteria(uid,today).lt("progress",100)));
         return counts;
     }
     Detail detail(long uid, long id) {
-        Task t = owned(uid,id);
+        Task t = accessible(uid,id,false);
         if (t.deletedAt != null) throw missing();
-        return view(t,links(uid).getOrDefault(id,List.of()),db.steps(id));
+        return details(uid,List.of(t)).getFirst();
     }
     Page<RecordView> history(long uid, long id, int number, int size) {
-        if (owned(uid,id).deletedAt != null) throw missing();
+        if (accessible(uid,id,false).deletedAt != null) throw missing();
         return page(db.history(id),number,size,h -> new RecordView(h.id(),Long.toString(id),h.actorId(),
                 h.fromProgress(),h.toProgress(),h.note(),utc(h.time())));
     }
@@ -234,7 +264,7 @@ class TaskService {
 
     /** 所有任务变更共用版本、事务与权限边界，controller 决定命令类型。
      * @param uid 安全上下文的用户
-     * @param id 个人任务主键
+     * @param id 任务主键
      * @param version 带引号的 If-Match
      * @param op 对应 HTTP 资源的操作
      * @param stepId 单项操作时的子项主键
@@ -242,10 +272,13 @@ class TaskService {
      * @return 最新详情、删除回执或空值
      * @throws TaskError 版本冲突、不可访问或参数错误，事务回滚
      */
-    @Transactional
+    @Transactional(isolation=Isolation.READ_COMMITTED)
     Object change(long uid, long id, String version, Operation op, Long stepId, TaskInput body) {
-        lock(uid);
-        var t = owned(uid,id);
+        var t = accessible(uid,id,true);
+        if (t.groupId != null) {
+            if (op == Operation.CHANGE_STEP) body.only("done");
+            else if (op != Operation.COMPLETE && op != Operation.PROGRESS) throw GroupService.denied();
+        }
         checkVersion(version,t.version);
         boolean archived = op == Operation.RESTORE || op == Operation.PURGE;
         if (archived != (t.deletedAt != null)) throw missing();
@@ -303,5 +336,64 @@ class TaskService {
         if (op == Operation.DELETE) return Map.of("id",id(t.id),"deletedAt",utc(t.deletedAt),"version",t.version);
         return detail(uid,id);
     }
+    Page<Detail> groupTasks(long uid,long groupId,int number,int size) {
+        groups.require(uid,groupId,false);
+        if (number<1 || size<1 || size>100) throw invalid();
+        var query=Wrappers.<Task>query().eq("group_id",groupId).isNull("deleted_at");
+        long total=db.selectCount(query);
+        query.orderByDesc("created_at","id").last("LIMIT "+size+" OFFSET "+(number-1L)*size);
+        return new Page<>(details(uid,db.selectList(query)),number,size,total);
+    }
+
+    /** 分配只插入一个主任务。组锁保护成员资格，账号锁保护启用状态。
+     * @param uid 登录组长
+     * @param groupId 目标组
+     * @param input 单个负责人及任务草稿
+     * @return 包含新子项的任务详情
+     * @throws TaskError 非组长、负责人无效或预填进度
+     */
+    @Transactional(isolation=Isolation.READ_COMMITTED)
+    Detail assign(long uid,long groupId,TaskInput input) {
+        collaboration.lock(groupId);
+        groups.require(uid,groupId,true);
+        input.only("assigneeId","title","description","categoryId","dueDate","dueTime","steps");
+        Long user=input.id("assigneeId");
+        if (user==null || collaboration.active(groupId,user)==null || db.lockUser(user)==null) throw invalid();
+        var draft=new HashMap<>(input.fields());
+        draft.remove("assigneeId");
+        Task task=new Task();
+        task.groupId=groupId;
+        task.creatorId=uid;
+        task.assigneeId=user;
+        fields(uid,task,new TaskInput(draft));
+        var steps=TaskProgress.replace(List.of(),input);
+        if (steps.stream().anyMatch(s -> s.done)) throw invalid();
+        db.insert(task);
+        persist(task,List.of(),steps);
+        return detail(uid,task.id);
+    }
+
+    record CommentView(String id,String taskId,String authorId,String nickname,String avatar,String body,Instant createdAt) {
+        CommentView(GroupMapper.Comment c) {
+            this(c.id(),c.taskId(),c.authorId(),c.nickname(),c.avatar(),c.body(),utc(c.createdAt()));
+        }
+    }
+
+    Page<CommentView> comments(long uid,long task,int number,int size) {
+        if (accessible(uid,task,false).deletedAt!=null) throw missing();
+        if (number<1 || size<1 || size>100) throw invalid();
+        var rows=collaboration.comments(task,null,(number-1L)*size,size);
+        return new Page<>(rows.stream().map(CommentView::new).toList(),number,size,collaboration.commentCount(task));
+    }
+
+    /** 评论作者只来自认证上下文，写入前按更新进度的同一规则检查负责人和组状态。 */
+    @Transactional(isolation=Isolation.READ_COMMITTED)
+    CommentView publish(long uid,long task,TaskInput input) {
+        if (accessible(uid,task,true).deletedAt!=null) throw missing();
+        input.only("body");
+        collaboration.publish(task,uid,input.required("body",65535));
+        return new CommentView(collaboration.comments(task,db.insertedId(),0,1).getFirst());
+    }
+
     enum Operation { EDIT, DELETE, RESTORE, PURGE, ADD_STEP, CHANGE_STEP, DROP_STEP, COMPLETE, PROGRESS }
 }

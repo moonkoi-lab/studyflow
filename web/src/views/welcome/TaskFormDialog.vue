@@ -18,8 +18,8 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; created: [] }>();
 const store = useTaskStore();
 const assignee = ref("");
-const members = computed(
-  () => store.groups.find(g => g.id === props.groupId)?.members
+const members = computed(() =>
+  store.groups.find(g => g.id === props.groupId)?.members.filter(m => m.enabled)
 );
 // 保存打开表单时的版本，不能用刷新后的版本覆盖其他窗口的新内容。
 const version = props.task?.version;
@@ -55,7 +55,7 @@ async function submit() {
   await nextTick();
   if (!(await form.value?.validate().catch(() => false))) return false;
   if (props.groupId) {
-    const error = store.assign(props.groupId, assignee.value, draft);
+    const error = await store.assign(props.groupId, assignee.value, draft);
     if (error) {
       ElMessage.warning(assignee.value ? error : "请选择负责人");
       return false;

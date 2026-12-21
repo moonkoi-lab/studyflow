@@ -3,7 +3,11 @@ import { computed, ref } from "vue";
 import Plus from "~icons/lucide/plus";
 import { emptyFilter, type TaskFilterValues } from "@/store/taskModel";
 import { useTaskStore } from "@/store/modules/tasks";
-const props = defineProps<{ search: boolean; inbox: boolean }>();
+const props = defineProps<{
+  search: boolean;
+  inbox: boolean;
+  assigned?: boolean;
+}>();
 const emit = defineEmits<{ create: [] }>();
 const filter = defineModel<TaskFilterValues>({ required: true });
 const store = useTaskStore();
@@ -45,7 +49,7 @@ async function quick(event?: KeyboardEvent) {
         ></template
       ></el-input
     >
-    <el-button type="primary" @click="emit('create')"
+    <el-button v-if="!assigned" type="primary" @click="emit('create')"
       ><Plus />新建任务</el-button
     >
     <el-button :aria-expanded="expanded" @click="expanded = !expanded">{{
@@ -66,6 +70,7 @@ async function quick(event?: KeyboardEvent) {
         :value="i.id"
     /></el-select>
     <el-select
+      v-if="!assigned"
       v-model="filter.listId"
       placeholder="清单：全部"
       aria-label="清单"
@@ -99,6 +104,7 @@ async function quick(event?: KeyboardEvent) {
       :editable="false"
     />
     <el-select
+      v-if="!assigned"
       v-model="filter.tagId"
       placeholder="标签：全部"
       aria-label="标签"

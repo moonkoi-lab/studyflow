@@ -297,3 +297,10 @@ macOS、Node 22.20.0，CHOKIDAR_USEPOLLING=true pnpm dev --host 127.0.0.1，临�
 - 临时 Playwright 脚本驱动 Chrome，1440 × 784，HTTPS 8859 代理到 18020。实际注册、登录、建立清单及标签、快捷新增、手动 35%、新增两个子项、勾选一项、刷新后读取 50% 和子项、编辑名称及分类、日历创建、完成、已完成页恢复、今日视图、搜索、删除、恢复、永久删除和刷新检查。真实接口返回成功。临时账号及关联数据按随机用户名和邮箱定向清理。
 - 截图见 [清单和标签](ui/task-integration/collections.png)、[子项及历史](ui/task-integration/steps.png)、[学习日历](ui/task-integration/calendar.png)、[已完成](ui/task-integration/completed.png)、[搜索](ui/task-integration/search.png)、[垃圾桶](ui/task-integration/trash.png)。未执行 Figma 像素差分、生产部署或大数据量压测。
 - 双标签页补测通过。首次脚本使用 browser.newPage 无法共享上下文，改用 browser.newContext 创建两个同源页面。第二页先保存，第一页旧草稿连续两次提交均返回 409，刷新后仍显示第二页保存的名称。
+
+## 第二十一阶段 · 2026-12-21
+
+- 本机 JDK 21、MySQL 8.4 回环专用库 studyflow_test。server 下 `./mvnw clean verify` 基础测试 7 项通过。另行执行 `./mvnw -Dtest=TaskIT,AuthenticationIT test`，真实 HTTP 集成测试 12 项通过，均无失败或跳过。后者包含认证和个人任务回归。
+- TaskIT.collaboration 使用两名随机学习者和两个组，验证创建、角色互换、无效码、并发加入仅一次成功、候选人、批量失败回滚、跨组隔离、普通成员管理被拒、禁止向非成员分配、未完成禁止移除、成员版本缺失及过期、移除和重新加入。验证单人分配、手动进度、切换子项、完成恢复、历史、个人与组评论隔离、只读及停用组限制。仅清理本轮创建的测试数据。
+- web 下 pnpm typecheck、改动文件 pnpm exec eslint、pnpm build 通过。Playwright Chrome 1440 × 784，两个独立上下文注册登录，组长建组、成员凭码加入、分配当天带子项任务、成员从分配给我完成子项并留言、刷新后查看任务和日历，组长刷新后验证 100% 和只读评论，移除后通过搜索添加原成员，个人任务评论刷新后仍存在。首轮发现已分配任务误显示未分类，修正并复测组名。
+- 截图：[分配给我](ui/group-integration/assigned.png)、[成员反馈](ui/group-integration/feedback.png)、[日历](ui/group-integration/calendar.png)、[组长只读](ui/group-integration/readonly.png)、[重新添加成员](ui/group-integration/members.png)。测试未覆盖所有并发排列、生产环境或像素级设计比对。

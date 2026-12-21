@@ -48,6 +48,11 @@ class TaskIT {
     }
     @AfterEach
     void cleanup() {
+        for (String group : testGroups) {
+            db.update("DELETE FROM study_task WHERE group_id=?",group);
+            db.update("DELETE FROM group_member WHERE group_id=?",group);
+            db.update("DELETE FROM study_group WHERE id=?",group);
+        }
         for (String name : names) {
             Long uid = db.queryForObject("SELECT id FROM app_user WHERE username=? AND email=?",Long.class,name,name+"@example.invalid");
             db.update("DELETE FROM study_task WHERE creator_id=? AND group_id IS NULL",uid);
@@ -204,5 +209,76 @@ class TaskIT {
         assertEquals(categoryFixture.toString(),get(path).get("categoryId").asString());
         call(a,"PATCH",path,1,Collections.singletonMap("categoryId",null),200);
         assertTrue(get(path).get("categoryId").isNull());
+    }
+    final List<String> testGroups = new ArrayList<>();
+
+    private JsonNode group(String token) throws Exception {
+        var result=call(token,"POST","groups",null,Map.of("name","协作验证"),201);
+        testGroups.add(result.get("id").asString());
+        assertEquals("LEADER",result.get("myRole").asString());
+        return result;
+    }
+
+    /** 两个组交叉验证身份；并发加入仅一次成功，批量添加失败不能留下部分成员。 */
+    @Test
+    void collaboration() throws Exception {
+        var one=group(a);
+        var two=group(b);
+        String path="groups/"+testGroups.getFirst();
+        String second="groups/"+testGroups.getLast();
+        String bid=two.get("leaderId").asString();
+        var join=Map.of("inviteCode",one.get("inviteCode").asString());
+        call(b,"GET",path,null,null,404);
+        call(b,"POST","groups/join",null,Map.of("inviteCode","!"),400);
+        call(a,"POST",path+"/tasks",null,Map.of("title","越界","assigneeId",bid),400);
+        assertEquals(bid,get(path+"/candidates?keyword="+names.getLast()).get("items").get(0).get("id").asString());
+        call(a,"POST",path+"/members",0,Map.of("userIds",List.of(bid,"9223372036854775807")),400);
+        assertEquals(1,get(path+"/members").size());
+        try(var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            Callable<Integer> action=()->call(b,"POST","groups/join",null,join,0).asInt();
+            var results=pool.invokeAll(List.of(action,action));
+            assertEquals(Set.of(200,409),Set.of(results.getFirst().get(),results.getLast().get()));
+        }
+        assertTrue(call(b,"GET",path,null,null,200).get("inviteCode").isNull());
+        call(b,"POST",path+"/members",null,Map.of("userIds",List.of(bid)),403);
+        call(b,"POST",path+"/tasks",null,Map.of("title","越权"),403);
+        call(a,"GET",second+"/members",null,null,404);
+        call(b,"POST",second+"/members",0,Map.of("userIds",List.of(one.get("leaderId").asString())),200);
+        assertEquals("MEMBER",get(second).get("myRole").asString());
+        call(a,"GET",second+"/candidates",null,null,403);
+        String p="tasks/"+create(path+"/tasks",Map.of("title","验证","assigneeId",bid,"dueDate","2028-02-29",
+                "steps",List.of(Map.of("title","阅读","done",false))));
+        assertEquals(1,call(b,"GET","tasks?view=assigned",null,null,200).get("total").asInt());
+        assertEquals(1,call(b,"GET","tasks/calendar?from=2028-02-29&to=2028-02-29",null,null,200).size());
+        call(a,"DELETE",path+"/members/"+bid,null,null,428);
+        call(a,"DELETE",path+"/members/"+bid,0,null,409);
+        call(a,"DELETE",path+"/members/"+bid,1,null,409);
+        call(a,"PUT",p+"/progress",0,Map.of("progress",50),403);
+        call(a,"POST",p+"/comments",null,Map.of("body","只读"),403);
+        call(b,"POST",p+"/comments",null,Map.of("body","禁止冒名","authorId",bid),400);
+        call(b,"POST",p+"/comments",null,Map.of("body","反馈"),201);
+        assertEquals(bid,get(p+"/comments").get("items").get(0).get("authorId").asString());
+        String step=p+"/steps/"+get(p).get("steps").get(0).get("id").asString();
+        call(b,"PATCH",step,0,Map.of("title","篡改"),400);
+        call(b,"PATCH",step,0,Map.of("done",true),200);
+        assertEquals(100,get(p).get("progress").asInt());
+        assertEquals(1,get(p+"/history").get("total").asInt());
+        assertEquals(100,get(path).get("members").get(0).get("rate").asInt());
+        call(b,"PUT",p+"/completion",1,Map.of("completed",false),200);
+        call(b,"PUT",p+"/completion",2,Map.of("completed",true,"confirmRemaining",true),200);
+        call(a,"DELETE",path+"/members/"+bid,1,null,200);
+        call(b,"GET",p+"/comments",null,null,404);
+        call(b,"POST","groups/join",null,join,200);
+        assertEquals(2,get(path+"/members").size());
+        db.update("UPDATE study_group SET enabled=0 WHERE id=?",testGroups.getFirst());
+        call(b,"POST",p+"/comments",null,Map.of("body","停用"),403);
+        assertEquals(1,get(p+"/comments").get("total").asInt());
+        String manual="tasks/"+call(b,"POST",second+"/tasks",null,Map.of("assigneeId",bid,"title","自测"),201).get("id").asString();
+        call(b,"PUT",manual+"/progress",0,Map.of("progress",55),200);
+        assertEquals(55,get(manual).get("progress").asInt());
+        call(a,"PUT",manual+"/progress",1,Map.of("progress",75),403);
+        String personal="tasks/"+create("tasks",Map.of("title","私人"))+"/comments";
+        call(a,"POST",personal,null,Map.of("body","个人"),201);
+        call(b,"GET",personal,null,null,404);
     }
 }

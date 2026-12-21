@@ -34,8 +34,7 @@ async function submit() {
   const note = draft.note.trim();
   if (value === initial && note === oldNote) {
     if (comment.value.trim() && canToggle(props.task)) {
-      store.comment(props.task.id, comment.value);
-      return true;
+      return await store.comment(props.task.id, comment.value);
     }
     ElMessage.info(
       automatic.value
@@ -48,7 +47,11 @@ async function submit() {
     ElMessage.warning("任务状态已变化，请重新打开");
     return false;
   }
-  if (comment.value.trim()) store.comment(props.task.id, comment.value);
+  if (
+    comment.value.trim() &&
+    !(await store.comment(props.task.id, comment.value))
+  )
+    ElMessage.warning("进度已保存，评论未发送，请在详情中重试");
   return true;
 }
 </script>

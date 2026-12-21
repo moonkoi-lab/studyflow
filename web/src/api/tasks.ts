@@ -25,6 +25,11 @@ interface Step {
   done: boolean;
 }
 interface Row {
+  groupId: string | null;
+  groupName: string | null;
+  assigneeName: string | null;
+  assigneeId: string;
+  allowedActions: string[];
   id: string;
   version: number;
   title: string;
@@ -96,6 +101,15 @@ function task(row: Row): Task {
   return {
     id: row.id,
     version: row.version,
+    group: row.groupId
+      ? {
+          id: row.groupId,
+          name: row.groupName ?? "",
+          assigneeName: row.assigneeName ?? "",
+          assignee: row.assigneeId,
+          frozen: !row.allowedActions.includes("update")
+        }
+      : undefined,
     title: row.title,
     description: row.description ?? "",
     categoryId: row.categoryId ?? undefined,
@@ -114,12 +128,13 @@ function task(row: Row): Task {
 }
 export type Scope = {
   view: string;
+  groupId?: string;
   filter?: TaskFilterValues;
   from?: string;
   to?: string;
 };
 export const readCounts = () => read<Record<string, number>>("tasks/counts");
-export async function readTasks({ view, filter: q, from, to }: Scope) {
+export async function readTasks({ view, groupId, filter: q, from, to }: Scope) {
   if (view === "calendar") {
     const days = await read<Record<string, Row[]>>("tasks/calendar", {
       from,
@@ -127,7 +142,11 @@ export async function readTasks({ view, filter: q, from, to }: Scope) {
     });
     return Object.values(days).flat().map(task);
   }
-  if (view === "assigned" || view === "manage") return [];
+  if (view === "groups")
+    return groupId && /^[1-9]\d*$/.test(groupId)
+      ? (await pages<Row>("groups/" + groupId + "/tasks")).map(task)
+      : [];
+  if (view === "manage") return [];
   const status: Record<string, string> = {
     未开始: "NOT_STARTED",
     进行中: "IN_PROGRESS",
@@ -153,11 +172,25 @@ export async function readTasks({ view, filter: q, from, to }: Scope) {
   return (await pages<Row>("tasks", params)).map(task);
 }
 export async function readDetail(id: string) {
-  const [row, records] = await Promise.all([
+  const [row, records, comments] = await Promise.all([
     read<Row>("tasks/" + id),
-    pages<Change>("tasks/" + id + "/history")
+    pages<Change>("tasks/" + id + "/history"),
+    pages<{
+      authorId: string;
+      nickname: string;
+      avatar: string | null;
+      body: string;
+      createdAt: string;
+    }>("tasks/" + id + "/comments")
   ]);
   const result = task(row);
+  result.comments = comments.map(c => ({
+    at: Date.parse(c.createdAt),
+    authorId: c.authorId,
+    name: c.nickname,
+    avatar: c.avatar ?? "",
+    content: c.body
+  }));
   result.history = records.map(
     (r): ProgressRecord => ({
       at: Date.parse(r.createdAt),
@@ -199,4 +232,60 @@ export function payload(draft: TaskDraft) {
       done
     }))
   };
+}
+
+interface GroupRow {
+  version: number;
+  id: string;
+  name: string;
+  description: string | null;
+  enabled: boolean;
+  myRole: "LEADER" | "MEMBER";
+  inviteCode: string | null;
+  total: number;
+  done: number;
+  memberCount: number;
+}
+interface MemberRow {
+  id: string;
+  username: string;
+  nickname: string;
+  avatar: string | null;
+  role: string;
+  enabled: boolean;
+}
+const person = (m: MemberRow) => ({
+  id: m.id,
+  username: m.username,
+  name: m.nickname,
+  avatar: m.avatar ?? "",
+  leader: m.role === "LEADER",
+  enabled: m.enabled
+});
+export async function readGroups(scope: Scope) {
+  if (scope.view !== "groups") return [];
+  const groups = await read<GroupRow[]>("groups");
+  return Promise.all(
+    groups.map(async g => {
+      const members =
+        scope.groupId === g.id ||
+        (!scope.groupId &&
+          groups.find(i => i.enabled && i.myRole === "LEADER")?.id === g.id)
+          ? await read<MemberRow[]>("groups/" + g.id + "/members")
+          : [];
+      return {
+        ...g,
+        description: g.description ?? "",
+        code: g.inviteCode ?? undefined,
+        leader: g.myRole === "LEADER",
+        members: members.map(person),
+        rate: g.total ? Math.round((g.done * 100) / g.total) : 0
+      };
+    })
+  );
+}
+export async function candidates(id: string, keyword: string) {
+  return (
+    await pages<MemberRow>("groups/" + id + "/candidates", { keyword })
+  ).map(person);
 }

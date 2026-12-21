@@ -10,11 +10,11 @@ import TaskProgressHistory from "./TaskProgressHistory.vue";
 import TaskComments from "./TaskComments.vue";
 const props = defineProps<{ task?: Task; compact?: boolean }>();
 const store = useTaskStore();
-const dev = import.meta.env.DEV;
+
 watch(
   () => props.task,
   t => {
-    if (t && !t.group) void store.loadDetail(t.id);
+    if (t) void store.loadDetail(t.id);
   },
   { immediate: true }
 );
@@ -32,7 +32,7 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
     <template v-if="task">
       <template v-if="compact && task.group"
         ><p class="description">
-          负责人：{{ store.memberName(task.group.assignee) }} · 截止日期：{{
+          负责人：{{ task.group.assigneeName }} · 截止日期：{{
             task.due ? dateLabel(task.due, store.today) : "未设置"
           }}
           {{ task.time }}
@@ -49,9 +49,9 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
         <h2>{{ task.title }}</h2>
 
         <p v-if="task.group" class="description">
-          负责人：{{ store.memberName(task.group.assignee) }}
+          负责人：{{ task.group.assigneeName }}
           {{
-            task.group.frozen
+            store.groups.find(g => g.id === task.group?.id)?.enabled === false
               ? " · 小组已停用，仅可查看"
               : canToggle(task)
                 ? ""
@@ -96,7 +96,7 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
             :records="task.history"
             :initial-note="task.progressNote"
         /></el-tab-pane>
-        <el-tab-pane v-if="dev" label="任务评论" name="comments"
+        <el-tab-pane label="任务评论" name="comments"
           ><TaskComments :task="task"
         /></el-tab-pane>
       </el-tabs>
