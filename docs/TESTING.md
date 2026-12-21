@@ -286,3 +286,14 @@ macOS、Node 22.20.0，CHOKIDAR_USEPOLLING=true pnpm dev --host 127.0.0.1，临�
 - 浏览器故障注入仅拦截首个或两个并发 /me 请求返回 401，真实刷新和重放均成功，两条并发请求只触发一次刷新。另一次主动中断登录请求，页面提示失败并停留于登录页。未在浏览器自然等待 15 分钟或 7 天，过期 JWT 由 Java 集成测试覆盖。未执行多标签页竞态和其他业务全量回归。
 - 截图包括 [登录](ui/auth-integration/login.png)、[注册](ui/auth-integration/register.png)、[学习者](ui/auth-integration/learner.png)、[越权](ui/auth-integration/denied.png)、[管理入口](ui/auth-integration/admin.png)。本轮未修改视觉设计。
 - 后续模块先验证接口与 MySQL 数据、权限及异常路径，再切换对应 Vue 数据源。回归需检查断网无 Mock 回退、跨账号隔离和前序模块联动，按模块保留证据与学习文档。
+
+## 第二十阶段 · 2026-12-21
+
+本机 JDK 21、Maven Wrapper 3.9.16、Spring Boot 4.2.0、MyBatis-Plus 3.5.19、MySQL 8.4 专用 studyflow_test。运行前须核对本地私有配置及基础类别。集成测试仅清理本轮随机账号、关联数据及本轮临时类别。
+
+- server/ 下 ./mvnw clean verify 通过 7 项。TaskProgressTest 核验 1/300、299/300、删除末项保留进度、跨年和闰日，另含健康及登录限频测试。
+- ./mvnw -Dtest=TaskIT,AuthenticationIT test 通过 11 项，其中 6 项认证回归、5 项任务集成，失败、错误、跳过均为 0。参见 [TaskIT](../server/src/test/java/cn/studyflow/TaskIT.java)。覆盖清单及标签增删改、重复名称、历史和备注、自动进度、完成与恢复、永久删除及级联、日期、分页、搜索、停用类别保留与禁止新关联、跨账号拒绝、管理员资源拒绝。无效子项导致同事务标签写入回滚，同版本并发写入仅一个成功。
+- web/ 下 pnpm typecheck、pnpm build 和对本次变更源码执行 pnpm exec eslint 通过。构建提示浏览器兼容性数据较旧，本轮未升级依赖。
+- 临时 Playwright 脚本驱动 Chrome，1440 × 784，HTTPS 8859 代理到 18020。实际注册、登录、建立清单及标签、快捷新增、手动 35%、新增两个子项、勾选一项、刷新后读取 50% 和子项、编辑名称及分类、日历创建、完成、已完成页恢复、今日视图、搜索、删除、恢复、永久删除和刷新检查。真实接口返回成功。临时账号及关联数据按随机用户名和邮箱定向清理。
+- 截图见 [清单和标签](ui/task-integration/collections.png)、[子项及历史](ui/task-integration/steps.png)、[学习日历](ui/task-integration/calendar.png)、[已完成](ui/task-integration/completed.png)、[搜索](ui/task-integration/search.png)、[垃圾桶](ui/task-integration/trash.png)。未执行 Figma 像素差分、生产部署或大数据量压测。
+- 双标签页补测通过。首次脚本使用 browser.newPage 无法共享上下文，改用 browser.newContext 创建两个同源页面。第二页先保存，第一页旧草稿连续两次提交均返回 409，刷新后仍显示第二页保存的名称。

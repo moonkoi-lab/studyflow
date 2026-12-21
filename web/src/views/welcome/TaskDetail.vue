@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import Calendar from "~icons/lucide/calendar-days";
 import Clock from "~icons/lucide/clock";
 import { canToggle, dateLabel, type Task } from "@/store/taskModel";
@@ -8,8 +8,16 @@ import TaskSubtasks from "./TaskSubtasks.vue";
 import TaskProgress from "./TaskProgress.vue";
 import TaskProgressHistory from "./TaskProgressHistory.vue";
 import TaskComments from "./TaskComments.vue";
-defineProps<{ task?: Task; compact?: boolean }>();
+const props = defineProps<{ task?: Task; compact?: boolean }>();
 const store = useTaskStore();
+const dev = import.meta.env.DEV;
+watch(
+  () => props.task,
+  t => {
+    if (t && !t.group) void store.loadDetail(t.id);
+  },
+  { immediate: true }
+);
 const tab = ref("history");
 const progressPanel = ref<InstanceType<typeof TaskProgress>>();
 defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
@@ -88,7 +96,7 @@ defineExpose({ openProgress: () => progressPanel.value?.openProgress() });
             :records="task.history"
             :initial-note="task.progressNote"
         /></el-tab-pane>
-        <el-tab-pane label="任务评论" name="comments"
+        <el-tab-pane v-if="dev" label="任务评论" name="comments"
           ><TaskComments :task="task"
         /></el-tab-pane>
       </el-tabs>

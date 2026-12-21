@@ -15,7 +15,12 @@ const router = useRouter();
 const store = useTaskStore();
 const labels = { lists: "清单", tags: "标签" };
 const form = ref<FormInstance>();
-const draft = ref<{ kind: CollectionKind; name: string; id?: string }>();
+const draft = ref<{
+  kind: CollectionKind;
+  name: string;
+  id?: string;
+  version?: number;
+}>();
 const error = computed(() =>
   draft.value
     ? store.nameError(draft.value.kind, draft.value.name, draft.value.id)
@@ -25,7 +30,8 @@ function open(kind: CollectionKind, item?: TaskMenuItem) {
   draft.value = {
     kind,
     name: item ? store.collectionName(kind, item.title) : "",
-    id: item?.id
+    id: item?.id,
+    version: item?.version
   };
 }
 watch(
@@ -42,7 +48,7 @@ async function submit() {
   if (!(await form.value?.validate().catch(() => false)) || !draft.value)
     return false;
   const { kind, name, id } = draft.value;
-  return !!store.saveCollection(kind, name, id);
+  return await store.saveCollection(kind, name, id, draft.value.version);
 }
 async function remove(kind: CollectionKind, item: TaskMenuItem) {
   const hint =

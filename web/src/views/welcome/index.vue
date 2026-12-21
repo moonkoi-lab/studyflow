@@ -60,10 +60,31 @@ const table = computed(() =>
   ].includes(view.value.id)
 );
 const filter = ref(emptyFilter());
+// 日期网格由日历组件提供范围。其他视图只保存当前查询，不维护第二份任务数组。
+watch(
+  [calendar, () => view.value.id, () => JSON.stringify(filter.value)],
+  (_, __, onCleanup) => {
+    if (calendar.value) return;
+    const scope = {
+      view: view.value.id,
+      filter: { ...filter.value, range: filter.value.range?.slice() ?? null }
+    };
+    if (!scope.filter.keyword) return void store.query(scope);
+    const timer = window.setTimeout(() => store.query(scope), 220);
+    onCleanup(() => window.clearTimeout(timer));
+  },
+  { immediate: true }
+);
 const dialogOpen = ref(false);
 const updating = ref<Task>();
 const visible = computed(() =>
-  store.filtered(view.value.id).filter(task => passesFilter(task, filter.value))
+  store
+    .filtered(view.value.id)
+    .filter(
+      task =>
+        (!task.group || view.value.id === "assigned") &&
+        passesFilter(task, filter.value)
+    )
 );
 const selected = computed(() =>
   visible.value.find(t => t.id === store.selectedId)
@@ -77,17 +98,14 @@ const destination = computed(() =>
 const draft = ref("");
 const formDialog = ref<{ task?: Task; due?: string }>();
 const pending = ref<{ task: Task; kind: "complete" | "remove" | "purge" }>();
-watch(
-  () => [route.path, view.value.id],
-  () => {
-    filter.value = emptyFilter();
-    dialogOpen.value = false;
-    updating.value = undefined;
-    formDialog.value = undefined;
-    draft.value = "";
-    pending.value = undefined;
-  }
-);
+watch([() => route.path, () => view.value.id], () => {
+  filter.value = emptyFilter();
+  dialogOpen.value = false;
+  updating.value = undefined;
+  formDialog.value = undefined;
+  draft.value = "";
+  pending.value = undefined;
+});
 watch(
   visible,
   tasks => {
@@ -115,11 +133,12 @@ function created() {
   filter.value = emptyFilter();
   if (!canAdd.value) router.push({ path: "/welcome", query: { task: "all" } });
 }
-function add(event: KeyboardEvent) {
+async function add(event: KeyboardEvent) {
   if (event.isComposing || event.repeat) return;
   if (!draft.value.trim()) return ElMessage.warning("请输入任务名称");
-  store.add(draft.value, view.value.id);
-  draft.value = "";
+  const title = draft.value;
+  if ((await store.add(title, view.value.id)) && title === draft.value)
+    draft.value = "";
 }
 function toggle(task: Task) {
   if (!canToggle(task)) return;
@@ -166,115 +185,123 @@ function confirm() {
 }
 </script>
 <template>
-  <StudyCalendar
-    v-if="calendar"
-    :tasks="visible"
-    @toggle="toggle"
-    @create="formDialog = { due: $event }"
-    @select="command($event, 'view')"
-  />
-  <TaskCollections v-else-if="manage" />
-  <TaskBoard
-    v-else-if="table"
-    :title="view.title"
-    :subtitle="search ? '按名称、类别、状态及标签查询' : '个人任务'"
+  <el-empty v-if="store.failed" description="任务加载失败"
+    ><el-button @click="store.reload()">重试</el-button></el-empty
   >
-    <TaskFilter
-      :key="view.id"
-      v-model="filter"
-      :search="search"
-      :inbox="view.id === 'inbox'"
-      @create="formDialog = {}"
-      @quick="store.add($event, view.id)"
+  <template v-else>
+    <div
+      v-if="store.loading || store.saving"
+      v-loading.fullscreen.lock="true"
     />
-    <TaskTable :tasks="visible" @command="command" />
-  </TaskBoard>
-  <TaskDetailDialog
-    v-if="selected && dialogOpen"
-    :key="selected.id"
-    :task="selected"
-    @close="dialogOpen = false"
-    @toggle="toggle(selected)"
-    @command="command(selected, $event)"
-  />
-  <TaskProgressDialog
-    v-if="updating"
-    :task="updating"
-    @close="updating = undefined"
-  />
-  <div v-if="!calendar && !manage && !table" class="tasks-page">
-    <section class="tasks-panel" :aria-label="view.title + '任务列表'">
-      <header>
-        <el-button
-          text
-          :aria-label="store.collapsed ? '展开任务菜单' : '折叠任务菜单'"
-          :aria-expanded="!store.collapsed"
-          @click="store.collapsed = !store.collapsed"
-        >
-          <component :is="store.collapsed ? Expand : Fold"
-        /></el-button>
-        <h1>{{ view.title }}</h1>
-        <el-button
-          text
-          aria-label="学习统计"
-          @click="router.push('/statistics')"
-          ><Chart
-        /></el-button>
-        <el-button
-          text
-          class="more"
-          aria-label="列表更多操作"
-          @click="ElMessage.info('列表更多操作将在后续阶段开放')"
-          ><More
-        /></el-button>
-      </header>
-      <el-input
-        v-if="canAdd"
-        v-model="draft"
-        class="quick-task"
-        aria-label="快捷添加学习任务"
-        :placeholder="'添加学习任务至“' + destination + '”'"
-        @keydown.enter="add"
-      >
-        <template #prefix
-          ><el-button
-            link
-            aria-label="新建学习任务"
-            title="新建学习任务"
-            @click.stop="formDialog = {}"
-            ><Plus aria-hidden="true" /></el-button
-        ></template>
-      </el-input>
-      <TaskList
-        :tasks="visible"
-        :selected-id="store.selectedId"
-        :today="store.today"
-        :list-name="store.listName"
-        :can-add="canAdd"
-        :trash="view.id === 'trash'"
-        @select="store.selectedId = $event.id"
-        @toggle="toggle"
-        @command="command"
+    <StudyCalendar
+      v-if="calendar"
+      :tasks="visible"
+      @toggle="toggle"
+      @create="formDialog = { due: $event }"
+      @select="command($event, 'view')"
+    />
+    <TaskCollections v-else-if="manage" />
+    <TaskBoard
+      v-else-if="table"
+      :title="view.title"
+      :subtitle="search ? '按名称、类别、状态及标签查询' : '个人任务'"
+    >
+      <TaskFilter
+        :key="view.id"
+        v-model="filter"
+        :search="search"
+        :inbox="view.id === 'inbox'"
+        @create="formDialog = {}"
       />
-    </section>
-    <TaskDetail ref="detail" :key="selected?.id" :task="selected" />
-  </div>
-  <TaskFormDialog
-    v-if="formDialog"
-    :task="formDialog.task"
-    :view="canAdd ? view.id : 'all'"
-    :initial-title="draft"
-    :initial-due="formDialog.due"
-    @created="created"
-    @close="formDialog = undefined"
-  />
-  <TaskConfirm
-    v-if="pending"
-    :task="pending.task"
-    :kind="pending.kind"
-    @cancel="pending = undefined"
-    @confirm="confirm"
-  />
+      <TaskTable :tasks="visible" @command="command" />
+    </TaskBoard>
+    <TaskDetailDialog
+      v-if="selected && dialogOpen"
+      :key="selected.id"
+      :task="selected"
+      @close="dialogOpen = false"
+      @toggle="toggle(selected)"
+      @command="command(selected, $event)"
+    />
+    <TaskProgressDialog
+      v-if="updating"
+      :task="updating"
+      @close="updating = undefined"
+    />
+    <div v-if="!calendar && !manage && !table" class="tasks-page">
+      <section class="tasks-panel" :aria-label="view.title + '任务列表'">
+        <header>
+          <el-button
+            text
+            :aria-label="store.collapsed ? '展开任务菜单' : '折叠任务菜单'"
+            :aria-expanded="!store.collapsed"
+            @click="store.collapsed = !store.collapsed"
+          >
+            <component :is="store.collapsed ? Expand : Fold"
+          /></el-button>
+          <h1>{{ view.title }}</h1>
+          <el-button
+            text
+            aria-label="学习统计"
+            @click="router.push('/statistics')"
+            ><Chart
+          /></el-button>
+          <el-button
+            text
+            class="more"
+            aria-label="列表更多操作"
+            @click="ElMessage.info('列表更多操作将在后续阶段开放')"
+            ><More
+          /></el-button>
+        </header>
+        <el-input
+          v-if="canAdd"
+          v-model="draft"
+          class="quick-task"
+          aria-label="快捷添加学习任务"
+          :placeholder="'添加学习任务至“' + destination + '”'"
+          @keydown.enter="add"
+        >
+          <template #prefix
+            ><el-button
+              link
+              aria-label="新建学习任务"
+              title="新建学习任务"
+              @click.stop="formDialog = {}"
+              ><Plus aria-hidden="true" /></el-button
+          ></template>
+        </el-input>
+        <TaskList
+          :tasks="visible"
+          :selected-id="store.selectedId"
+          :today="store.today"
+          :list-name="store.listName"
+          :can-add="canAdd"
+          :trash="view.id === 'trash'"
+          @select="store.selectedId = $event.id"
+          @toggle="toggle"
+          @command="command"
+        />
+      </section>
+      <TaskDetail ref="detail" :key="selected?.id" :task="selected" />
+    </div>
+    <TaskFormDialog
+      v-if="formDialog"
+      :task="formDialog.task"
+      :view="canAdd ? view.id : 'all'"
+      :initial-title="draft"
+      :initial-due="formDialog.due"
+      @created="created"
+      @close="formDialog = undefined"
+    />
+    <TaskConfirm
+      v-if="pending"
+      :task="pending.task"
+      :kind="pending.kind"
+      @cancel="pending = undefined"
+      @confirm="confirm"
+    />
+  </template>
 </template>
 <style scoped lang="scss">
 .tasks-page {

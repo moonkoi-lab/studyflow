@@ -24,14 +24,17 @@ export async function currentUser() {
 }
 
 // 浏览器负责发送 HttpOnly Cookie。只使用服务端签发的 CSRF 请求头。
-async function post<T>(path: string, data?: object) {
+export async function csrfHeaders() {
   const csrf = await http.request<
     Result<{ headerName: string; token: string }>
   >("get", base + "/csrf");
   if (!csrf.success || !csrf.data.token) throw new Error("无法获取请求凭据");
+  return { [csrf.data.headerName]: csrf.data.token };
+}
+async function post<T>(path: string, data?: object) {
   const result = await http.request<Result<T>>("post", base + path, {
     data,
-    headers: { [csrf.data.headerName]: csrf.data.token }
+    headers: await csrfHeaders()
   });
   if (!result.success) throw new Error("认证请求失败");
   return result;

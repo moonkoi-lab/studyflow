@@ -39,6 +39,17 @@ const dates = computed(() => {
     };
   });
 });
+watch(
+  dates,
+  grid => {
+    void store.query({
+      view: "calendar",
+      from: grid[0].key,
+      to: grid[grid.length - 1].key
+    });
+  },
+  { immediate: true }
+);
 const grouped = computed(() => {
   const groups = new Map<string, Task[]>();
   for (const task of props.tasks) {

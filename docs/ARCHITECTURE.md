@@ -148,3 +148,9 @@ server 使用 cn.studyflow 根包，启动类扫描 common、exception 和 healt
 Boot 4.2.0 的 spring-boot-starter-security-oauth2-resource-server 引入 Spring Security 7.2.0 与 Nimbus JOSE JWT 10.9.1。未单独覆盖 BOM，Argon2id 另配 bcprov-jdk18on 1.87。核对[官方依赖表](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html)、[资源服务器](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html)、[口令编码](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)及 [CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)。
 
 security 负责密钥加载、签发、解码和过滤器链。identity 负责用户、会话、认证输入输出与本地引导。数据库表仍是 app_user 和 auth_session，真实 JWT 请求通过过滤器后进入 Controller。前端未切换。
+
+## 第二十阶段 · 个人任务真实调用链
+
+本节替代此前个人任务 Mock 快照说明。web/src/api/tasks.ts 复用 Axios、JWT 与 csrfHeaders。Pinia 的 modules/tasks.ts 只维护当前查询的响应快照，按页读取并回读分类和角标，账号切换清空快照，过期响应丢弃。静态菜单在 store/taskMenu.ts。日历按可见日期范围查询。个人进度直接使用后端整数，开发环境的小组任务仍沿用原模拟计算。评论仅开发期内存保存。统计页面暂按 Vue 中的个人数据计算，尚无正式统计接口。
+
+后端 cn.studyflow.task 按 TaskController、TaskService、TaskMapper 分层，TaskInput 校验写字段，TaskQuery 构建参数化查询，TaskProgress 负责计算和恢复快照，TaskViews 隔离实体和响应。异常统一由 ApiExceptionHandler 转换。代码走读见 [第三章](learning/backend/03-task-management.md)。

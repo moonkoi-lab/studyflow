@@ -24,10 +24,10 @@ export default {
     ...primaryNavigationItems.map(item => ({
       path: item.path,
       name: item.name,
-      component: !import.meta.env.DEV
-        ? placeholder
-        : ["tasks", "search", "calendar"].includes(item.id)
-          ? () => import("@/views/welcome/index.vue")
+      component: ["tasks", "search", "calendar"].includes(item.id)
+        ? () => import("@/views/welcome/index.vue")
+        : !import.meta.env.DEV
+          ? placeholder
           : item.id === "groups"
             ? () => import("@/views/groups/index.vue")
             : item.id === "statistics"

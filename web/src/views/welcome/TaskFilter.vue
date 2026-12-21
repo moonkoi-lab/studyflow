@@ -4,7 +4,7 @@ import Plus from "~icons/lucide/plus";
 import { emptyFilter, type TaskFilterValues } from "@/store/taskModel";
 import { useTaskStore } from "@/store/modules/tasks";
 const props = defineProps<{ search: boolean; inbox: boolean }>();
-const emit = defineEmits<{ create: []; quick: [title: string] }>();
+const emit = defineEmits<{ create: [] }>();
 const filter = defineModel<TaskFilterValues>({ required: true });
 const store = useTaskStore();
 const expanded = ref(props.search);
@@ -18,7 +18,7 @@ const applied = computed(
       filter.value.range?.length
     )
 );
-function quick(event?: KeyboardEvent) {
+async function quick(event?: KeyboardEvent) {
   if (
     !props.inbox ||
     event?.isComposing ||
@@ -26,8 +26,9 @@ function quick(event?: KeyboardEvent) {
     !filter.value.keyword.trim()
   )
     return;
-  emit("quick", filter.value.keyword.trim());
-  filter.value = emptyFilter();
+  const title = filter.value.keyword;
+  if ((await store.add(title, "inbox")) && filter.value.keyword === title)
+    filter.value = emptyFilter();
 }
 </script>
 <template>

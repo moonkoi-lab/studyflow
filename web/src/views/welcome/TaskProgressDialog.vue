@@ -10,6 +10,7 @@ const store = useTaskStore();
 const comment = ref("");
 const form = ref<FormInstance>();
 const automatic = computed(() => props.task.steps.length > 0);
+const version = props.task.version;
 const initial = progress(props.task);
 const latest = props.task.history[0];
 const oldNote =
@@ -43,7 +44,7 @@ async function submit() {
     );
     return false;
   }
-  if (!store.record(props.task.id, value, note)) {
+  if (!(await store.record(props.task.id, value, note, version))) {
     ElMessage.warning("任务状态已变化，请重新打开");
     return false;
   }

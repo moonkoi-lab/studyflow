@@ -1,6 +1,6 @@
 import type { TaskMenuData } from "@/components/TaskMenu/types";
-/** 前端展示数据，不是正式 API 或数据库契约。 */
-export function createTaskMenuMock(): TaskMenuData {
+/** 静态导航文案，动态分类由本人接口填充。 */
+export function createTaskMenu(): TaskMenuData {
   return {
     shortcuts: [
       ["all", "所有", "folder"],
@@ -19,26 +19,7 @@ export function createTaskMenuMock(): TaskMenuData {
         id: "lists",
         title: "清单",
         description: "用清单来分类收集、组织和管理学习任务",
-        items: [
-          {
-            id: "list-english",
-            title: "英语二备考",
-            icon: "folder",
-            color: "#2372F7"
-          },
-          {
-            id: "list-java",
-            title: "Java 后端学习",
-            icon: "folder",
-            color: "#FFB800"
-          },
-          {
-            id: "list-paper",
-            title: "学位论文",
-            icon: "folder",
-            color: "#27916B"
-          }
-        ]
+        items: []
       },
       {
         id: "filters",
@@ -50,11 +31,7 @@ export function createTaskMenuMock(): TaskMenuData {
         id: "tags",
         title: "标签",
         description: "使用标签快速组织不同类型的学习任务",
-        items: [
-          { id: "tag-english", title: "# 英语" },
-          { id: "tag-course", title: "# 课程" },
-          { id: "tag-paper", title: "# 论文" }
-        ]
+        items: []
       }
     ],
     archive: [

@@ -146,10 +146,18 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
     }
     if (
       import.meta.env.DEV &&
-      (to.name === "StudyGroups" || to.name === "Welcome")
+      (to.name === "StudyStatistics" || to.meta.activePath === "/admin")
+    ) {
+      const { useTaskStore } = await import("@/store/modules/tasks");
+      await useTaskStore().query({ view: "all" });
+    }
+    if (
+      (import.meta.env.DEV && to.name === "StudyGroups") ||
+      to.name === "Welcome"
     ) {
       const { useTaskStore } = await import("@/store/modules/tasks");
       const tasks = useTaskStore();
+      if (to.query.taskId !== undefined) await tasks.query({ view: "all" });
       const result =
         to.name === "StudyGroups" &&
         (to.query.group !== undefined || to.query.tab === "members")

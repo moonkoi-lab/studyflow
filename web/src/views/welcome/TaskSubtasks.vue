@@ -22,14 +22,16 @@ function start(step?: Subtask) {
   draft.value = step?.title ?? "";
   nextTick(() => editor.value[0]?.focus());
 }
-function save() {
+async function save() {
   if (!draft.value.trim() || !editing.value) return;
-  store.saveStep(
-    props.task.id,
-    draft.value,
-    editing.value === "new" ? undefined : editing.value
-  );
-  editing.value = undefined;
+  if (
+    await store.saveStep(
+      props.task.id,
+      draft.value,
+      editing.value === "new" ? undefined : editing.value
+    )
+  )
+    editing.value = undefined;
 }
 function onEnter(event: KeyboardEvent) {
   if (!event.isComposing && !event.repeat) save();

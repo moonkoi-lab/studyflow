@@ -20,6 +20,7 @@ export interface TaskComment {
   content: string;
 }
 export interface Task {
+  version?: number;
   completedAt?: number;
   id: string;
   title: string;
@@ -51,8 +52,9 @@ export interface TaskDraft {
   steps: Subtask[];
 }
 
-export function progress(task: Pick<Task, "steps" | "manual">) {
+export function progress(task: Pick<Task, "steps" | "manual" | "version">) {
   const { steps, manual } = task;
+  if (task.version !== undefined) return manual;
   if (!steps.length) return Math.min(100, Math.max(0, Math.round(manual)));
   const done = steps.filter(step => step.done).length;
   if (!done) return 0;

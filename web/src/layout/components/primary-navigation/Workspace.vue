@@ -5,11 +5,7 @@ import { useUserStoreHook } from "@/store/modules/user";
 import PrimaryNavigation from "./index.vue";
 import { primaryNavigationItems, canAccessNavigation } from "./navigation";
 
-// 任务接口尚未接入，生产构建不加载开发用任务数据。
-import { defineAsyncComponent } from "vue";
-const WorkspaceTaskMenu = import.meta.env.DEV
-  ? defineAsyncComponent(() => import("./WorkspaceTaskMenu.vue"))
-  : null;
+import WorkspaceTaskMenu from "./WorkspaceTaskMenu.vue";
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStoreHook();
@@ -48,9 +44,7 @@ watch(
       @refresh="router.go(0)"
       @logout="userStore.logOut()"
     />
-    <WorkspaceTaskMenu
-      v-if="WorkspaceTaskMenu && ['/welcome', '/search'].includes(route.path)"
-    />
+    <WorkspaceTaskMenu v-if="['/welcome', '/search'].includes(route.path)" />
     <main class="studyflow-workspace__content">
       <router-view />
     </main>

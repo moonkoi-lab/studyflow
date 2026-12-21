@@ -1,4 +1,6 @@
 export interface TaskMenuItem {
+  version?: number;
+  total?: number;
   id: string;
   title: string;
   icon?: string;

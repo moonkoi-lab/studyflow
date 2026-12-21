@@ -1,5 +1,17 @@
-import { people } from "@/mocks/groups";
-import { demoAccount } from "@/mocks/registration";
+import { ElMessage } from "element-plus";
+import { isAxiosError } from "axios";
+import {
+  readTasks,
+  readCounts,
+  type Scope,
+  readDetail,
+  readCategories,
+  readLabels,
+  write,
+  payload,
+  type Category
+} from "@/api/tasks";
+import { createTaskMenu } from "../taskMenu";
 import { groupAccess } from "../groupAccess";
 import { computed, readonly, ref, watch, onScopeDispose } from "vue";
 import { defineStore } from "pinia";
@@ -7,7 +19,7 @@ import { useEventListener } from "@vueuse/core";
 import dayjs from "dayjs";
 import { useUserStore } from "./user";
 import type { MaintenanceDraft } from "../groupAccess";
-import { createCategories, createTaskSnapshot } from "@/mocks/tasks";
+import { createCategories } from "@/mocks/tasks";
 import type { TaskMenuItem, CollectionKind } from "@/components/TaskMenu/types";
 import {
   actionsFor,
@@ -25,11 +37,15 @@ import {
 
 export const useTaskStore = defineStore("studyflow-tasks", () => {
   const user = useUserStore();
-  const today = ref(dayjs().format("YYYY-MM-DD"));
-  // 在本地午夜切换，休眠或切回标签页时重新校时。
+  const shanghai = () =>
+    new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+  const today = ref(shanghai());
+  // 在上海午夜切换，休眠或切回标签页时重新校时。
   let midnight: number;
   function refreshDay() {
-    const now = dayjs();
+    const now = dayjs(
+      new Date().toLocaleString("sv-SE", { timeZone: "Asia/Shanghai" })
+    );
     today.value = now.format("YYYY-MM-DD");
     window.clearTimeout(midnight);
     midnight = window.setTimeout(
@@ -41,39 +57,132 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   onScopeDispose(() => window.clearTimeout(midnight));
   useEventListener(window, "focus", refreshDay);
   useEventListener(document, "visibilitychange", refreshDay);
-  const accounts = ref(
-    new Map<string, ReturnType<typeof createTaskSnapshot>>()
-  );
-  for (const { id } of people)
-    if (demoAccount(id))
-      accounts.value.set(id, createTaskSnapshot(today.value));
-  function accountTasks() {
-    const id = user.businessId;
-    const saved = accounts.value.get(id);
-    if (saved) return saved;
-    const data = createTaskSnapshot(today.value);
-    if (!demoAccount(id)) {
-      data.tasks = [];
-      for (const section of data.menu.sections) section.items = [];
-    }
-    if (id) accounts.value.set(id, data);
-    return data;
+
+  const snapshot = ref({ tasks: [] as Task[], menu: createTaskMenu() });
+  const catalog = ref<Category[]>([]);
+  const mockCatalog = ref(import.meta.env.DEV ? createCategories() : []);
+  const collapsed = ref(false),
+    selectedId = ref<string>();
+  const loading = ref(false),
+    saving = ref(false),
+    failed = ref(false);
+  let scope: Scope = { view: "all" };
+  const counts = ref<Record<string, number>>({});
+  // 评论接口留到下一阶段。按当前用户、任务暂存，换账号时清空。
+  const comments = new Map<string, Task["comments"]>();
+  function query(next: Scope) {
+    if (JSON.stringify(next) === JSON.stringify(scope)) return pending;
+    scope = next;
+    return reload();
   }
-  const snapshot = ref(accountTasks());
-  const collapsed = ref(false);
-  const selectedId = ref<string>();
+  let epoch = 0;
+  let pending: Promise<void> | undefined;
+  function report(error: unknown) {
+    ElMessage.error(
+      isAxiosError(error)
+        ? error.response?.data?.message || "网络异常，请稍后重试"
+        : "任务数据加载失败"
+    );
+  }
+  // 账号切换时立即清空旧快照，旧请求即使最后返回也不能写入新账号。
+  function reload() {
+    const request = ++epoch;
+    loading.value = true;
+    pending = Promise.all([
+      readTasks(scope),
+      readCounts(),
+      readLabels("lists"),
+      readLabels("tags"),
+      readCategories()
+    ])
+      .then(([rows, totals, lists, tags, types]) => {
+        if (request !== epoch) return;
+        const menu = createTaskMenu();
+        for (const section of menu.sections) {
+          if (section.id === "lists") section.items = lists;
+          if (section.id === "tags") section.items = tags;
+        }
+        for (const row of rows) {
+          row.comments = comments.get(row.id) ?? [];
+        }
+        counts.value = totals;
+        snapshot.value = { tasks: rows, menu };
+        catalog.value = types;
+        failed.value = false;
+      })
+      .catch(error => {
+        if (request === epoch) {
+          failed.value = true;
+          report(error);
+        }
+      })
+      .finally(() => {
+        if (request === epoch) loading.value = false;
+      });
+    return pending;
+  }
   watch(
-    () => user.businessId,
-    () => {
-      today.value = dayjs().format("YYYY-MM-DD");
-      snapshot.value = accountTasks();
+    () => user.id,
+    id => {
+      epoch++;
+      comments.clear();
+      scope = { view: "all" };
+      counts.value = {};
       selectedId.value = undefined;
       collapsed.value = false;
+      saving.value = loading.value = failed.value = false;
+      snapshot.value = { tasks: [], menu: createTaskMenu() };
+      catalog.value = [];
+      if (id) void reload();
     },
-    { flush: "sync" }
+    { immediate: true, flush: "sync" }
   );
 
-  const catalog = ref(createCategories());
+  async function loadDetail(id: string) {
+    const target = snapshot.value.tasks.find(t => t.id === id && !t.trashed);
+    if (!target) return;
+    const request = epoch;
+    try {
+      const detail = await readDetail(id);
+      if (request === epoch && target.version === detail.version)
+        Object.assign(target, detail, { comments: target.comments });
+      else if (request === epoch) await reload();
+    } catch (error) {
+      if (request === epoch) report(error);
+    }
+  }
+  // 写入只提交一次；回读失败时禁止重发已经成功的创建请求。
+  async function commit(
+    operation: () => Promise<string | undefined>,
+    select = false
+  ) {
+    if (!user.id || saving.value || loading.value || failed.value) return false;
+    const actor = user.id;
+    saving.value = true;
+    try {
+      const id = await operation();
+      if (user.id !== actor) return false;
+      await reload();
+      if (actor !== user.id) return false;
+      if (select && id) selectedId.value = id;
+      return true;
+    } catch (error) {
+      if (actor === user.id) {
+        report(error);
+        if (
+          isAxiosError(error) &&
+          [404, 409].includes(error.response?.status ?? 0)
+        )
+          await reload();
+      }
+      return false;
+    } finally {
+      if (actor === user.id) saving.value = false;
+    }
+  }
+  watch(today, () => {
+    if (user.id) void reload();
+  });
   const validCategory = (id: string) =>
     !id || catalog.value.some(c => c.id === id && c.enabled);
   const access = groupAccess(() => user.businessId, today.value, validCategory);
@@ -85,10 +194,12 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   const menu = computed(() => {
     const data = snapshot.value.menu;
     function withCount(item: TaskMenuItem) {
-      const archive = item.id === "completed" || item.id === "trash";
-      const count = tasks.value.filter(
-        t => matches(t, item.id, today.value) && (archive || progress(t) < 100)
-      ).length;
+      const count =
+        item.id === "assigned"
+          ? access.visible.value.filter(
+              t => matches(t, "assigned", today.value) && progress(t) < 100
+            ).length
+          : (counts.value[item.id] ?? 0);
       return { ...item, count };
     }
     return {
@@ -119,7 +230,9 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       .map(t => (t.group ? (readonly(t) as Task) : t));
     return view === "week" ? result.sort(byDeadline) : result;
   }
-  const categories = computed(() => readonly(catalog.value));
+  const categories = computed(() =>
+    readonly(catalog.value.map(c => ({ ...c, title: c.name })))
+  );
   const lists = computed(
     () => snapshot.value.menu.sections.find(s => s.id === "lists")!.items
   );
@@ -154,7 +267,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       kind: item.id.startsWith("list-")
         ? ("lists" as const)
         : ("tags" as const),
-      total: filtered(item.id).length
+      total: item.total ?? 0
     }))
   );
   function collectionItems(kind: CollectionKind) {
@@ -174,96 +287,52 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       return "名称已存在";
     return "";
   }
-  function saveCollection(kind: CollectionKind, raw: string, id?: string) {
-    if (nameError(kind, raw, id)) return;
-    const list = kind === "lists";
-    if (!user.account?.enabled) return;
-    const items = collectionItems(kind);
-    const title = list ? raw.trim() : "# " + tagName(raw);
-    if (id) {
-      const item = items.find(item => item.id === id);
-      if (!item) return;
-      item.title = title;
-      return id;
-    }
-    const key = (list ? "list-" : "tag-") + crypto.randomUUID();
-    items.push({
-      id: key,
-      title,
-      created: today.value,
-      ...(list ? { icon: "folder", color: "#2372F7" } : {})
-    });
-    return key;
+
+  async function saveCollection(
+    kind: CollectionKind,
+    raw: string,
+    id?: string,
+    version?: number
+  ) {
+    if (nameError(kind, raw, id)) return false;
+    const item = collectionItems(kind).find(i => i.id === id);
+    if (id && !item) return false;
+    return commit(() =>
+      write(
+        id ? "patch" : "post",
+        kind + (id ? "/" + id.split("-")[1] : ""),
+        { name: collectionName(kind, raw) },
+        version
+      )
+    );
   }
   function deleteCollection(kind: CollectionKind, id: string) {
-    if (!user.account?.enabled) return;
-    const items = collectionItems(kind);
-    const index = items.findIndex(item => item.id === id);
-    if (index < 0) return;
-    for (const task of tasks.value) {
-      if (task.group) continue;
-      if (kind === "tags") task.tags = task.tags.filter(tag => tag !== id);
-      else if (task.listId === id) task.listId = "inbox";
-    }
-    items.splice(index, 1);
+    const item = collectionItems(kind).find(i => i.id === id);
+    if (item)
+      return commit(() =>
+        write("delete", kind + "/" + id.split("-")[1], undefined, item.version)
+      );
   }
-  // 仅在提交成功时把草稿中的新标签加入个人菜单。
-  function resolveTags(names: string[]) {
-    return [...new Set(names.map(tagName).filter(Boolean))].map(name => {
-      const existing = tags.value.find(tag => tagName(tag.title) === name);
-      return existing?.id ?? saveCollection("tags", name)!;
-    });
-  }
-  function saveTask(draft: TaskDraft, view: string, id?: string) {
-    if (!user.account?.enabled) return false;
-    const original = tasks.value.find(t => t.id === id);
-    if (
-      draft.categoryId !== original?.categoryId &&
-      !validCategory(draft.categoryId)
-    )
-      return false;
+  async function saveTask(
+    draft: TaskDraft,
+    view: string,
+    id?: string,
+    version?: number
+  ) {
+    const original = snapshot.value.tasks.find(t => t.id === id);
     if (id && (!original || !actionsFor(original).includes("edit")))
       return false;
     if (!id && ["trash", "completed", "assigned"].includes(view)) return false;
-    if (
-      (draft.listId &&
-        draft.listId !== "inbox" &&
-        !lists.value.some(l => l.id === draft.listId)) ||
-      !draft.title.trim() ||
-      draft.steps.some(step => !step.title.trim()) ||
-      draft.tagNames.some(name => !tagName(name))
-    )
-      return false;
-    const fields = {
-      title: draft.title.trim(),
-      description: draft.description.trim(),
-      categoryId: draft.categoryId || undefined,
-      listId: draft.listId || "inbox",
-      due: draft.due || undefined,
-      time: (draft.due && draft.time) || undefined,
-      tags: resolveTags(draft.tagNames),
-      steps: draft.steps.map(step => ({ ...step, title: step.title.trim() }))
-    };
-    if (original) {
-      changeProgress(original.id, task => {
-        if (task.steps.length && !fields.steps.length)
-          task.manual = progress(task);
-        Object.assign(task, fields);
-      });
-      selectedId.value = original.id;
-    } else {
-      const task: Task = {
-        ...fields,
-        id: crypto.randomUUID(),
-        history: [],
-        comments: [],
-        manual: 0
-      };
-      if (progress(task) === 100) task.completedAt = Date.now();
-      snapshot.value.tasks.unshift(task);
-      selectedId.value = task.id;
-    }
-    return true;
+    return commit(
+      () =>
+        write(
+          id ? "patch" : "post",
+          id ? "tasks/" + id : "tasks",
+          payload(draft),
+          version
+        ),
+      true
+    );
   }
   function add(title: string, view: string) {
     return saveTask({ ...draftFor(view), title }, view);
@@ -276,29 +345,29 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         selectedId.value = id;
         break;
       case "remove":
-        task.trashed = true;
-        break;
+        return commit(() =>
+          write("delete", "tasks/" + id, undefined, task.version)
+        );
       case "restore":
-        if (!lists.value.some(list => list.id === task.listId))
-          task.listId = "inbox";
-        task.trashed = false;
-        break;
+        return commit(() =>
+          write("post", "tasks/" + id + "/restore", undefined, task.version)
+        );
       case "purge":
-        snapshot.value.tasks = snapshot.value.tasks.filter(t => t.id !== id);
-        break;
+        return commit(() =>
+          write("delete", "tasks/" + id + "/permanent", undefined, task.version)
+        );
       case "reopen":
-        toggle(id);
-        break;
+        return toggle(id);
     }
   }
-  // 所有影响进度的写入经过同一入口，不为改名或相同百分比追加记录。
+  // 仅开发环境的已分配小组任务保留原有模拟操作，个人任务始终使用接口。
   function changeProgress(
     id: string,
     change: (task: Task) => void,
     note?: string
   ) {
     const task = tasks.value.find(t => t.id === id);
-    if (!task || !canToggle(task)) return;
+    if (!import.meta.env.DEV || !task?.group || !canToggle(task)) return;
     const from = progress(task);
     change(task);
     const to = progress(task);
@@ -309,9 +378,19 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     }
   }
   function toggle(id: string) {
-    changeProgress(id, toggleCompletion);
+    const task = tasks.value.find(t => t.id === id);
+    if (!task || !canToggle(task)) return;
+    if (task.group) return changeProgress(id, toggleCompletion);
+    return commit(() =>
+      write(
+        "put",
+        "tasks/" + id + "/completion",
+        { completed: progress(task) !== 100, confirmRemaining: true },
+        task.version
+      )
+    );
   }
-  function record(id: string, value: number, note: string) {
+  function record(id: string, value: number, note: string, version?: number) {
     const target = tasks.value.find(t => t.id === id);
     if (
       !target ||
@@ -321,6 +400,15 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       value > 100
     )
       return false;
+    if (!target.group)
+      return commit(() =>
+        write(
+          "put",
+          "tasks/" + id + "/progress",
+          { progress: value, note },
+          version
+        )
+      );
     if (value === progress(target)) {
       // 仅修改本次进度的说明，不制造相同百分比的变更记录。
       const latest = target.history[0];
@@ -343,23 +431,31 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     return true;
   }
   function saveStep(id: string, title: string, stepId?: string) {
-    if (!title.trim()) return;
-    changeProgress(id, task => {
-      if (task.group) return;
-      if (stepId) {
-        const step = task.steps.find(s => s.id === stepId);
-        if (step) step.title = title.trim();
-      } else {
-        delete task.beforeCompletion;
-        task.steps.push({
-          id: crypto.randomUUID(),
-          title: title.trim(),
-          done: false
-        });
-      }
-    });
+    const task = snapshot.value.tasks.find(t => t.id === id);
+    if (!task || !title.trim()) return false;
+    return commit(() =>
+      write(
+        stepId ? "patch" : "post",
+        "tasks/" + id + "/steps" + (stepId ? "/" + stepId : ""),
+        { title },
+        task.version
+      )
+    );
   }
   function changeStep(id: string, stepId: string, action: "toggle" | "remove") {
+    const task = snapshot.value.tasks.find(t => t.id === id);
+    if (task) {
+      const step = task.steps.find(s => s.id === stepId);
+      if (!step) return;
+      return commit(() =>
+        write(
+          action === "toggle" ? "patch" : "delete",
+          "tasks/" + id + "/steps/" + stepId,
+          action === "toggle" ? { done: !step.done } : undefined,
+          task.version
+        )
+      );
+    }
     changeProgress(id, task => {
       const index = task.steps.findIndex(step => step.id === stepId);
       if (index < 0 || (action === "remove" && task.group)) return;
@@ -373,7 +469,9 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   }
   function comment(id: string, content: string) {
     const task = tasks.value.find(t => t.id === id);
-    if (!task || !canToggle(task) || !content.trim()) return;
+    if (!import.meta.env.DEV || !task || !canToggle(task) || !content.trim())
+      return;
+    if (!task.group) comments.set(id, task.comments);
     task.comments.push({
       at: Date.now(),
       authorId: user.businessId,
@@ -384,17 +482,16 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   }
   const platformRows = computed(() =>
     user.canAdmin
-      ? [
-          ...Array.from(accounts.value.values()).flatMap(a => a.tasks),
-          ...access.platform.value.tasks
-        ].filter(t => !t.trashed)
+      ? [...snapshot.value.tasks, ...access.platform.value.tasks].filter(
+          t => !t.trashed
+        )
       : []
   );
   return {
     ...access.api,
     managedCategories: computed(() =>
       user.canAdmin
-        ? catalog.value.map(c => ({
+        ? mockCatalog.value.map(c => ({
             ...c,
             name: c.title,
             leader: "",
@@ -408,15 +505,15 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         !user.canAdmin ||
         !title ||
         typeof enabled !== "boolean" ||
-        catalog.value.some(
+        mockCatalog.value.some(
           c => c.id !== id && c.title.toLowerCase() === title.toLowerCase()
         )
       )
         return false;
       const fields = { title, description: description.trim(), enabled };
-      if (!id) catalog.value.push({ id: crypto.randomUUID(), ...fields });
+      if (!id) mockCatalog.value.push({ id: crypto.randomUUID(), ...fields });
       else {
-        const c = catalog.value.find(c => c.id === id);
+        const c = mockCatalog.value.find(c => c.id === id);
         if (!c) return false;
         Object.assign(c, fields);
       }
@@ -442,16 +539,14 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
     }),
     taskAccess(id: string) {
       if (tasks.value.some(t => t.id === id && !t.trashed)) return "allowed";
-      return access.hasTask(id) ||
-        Array.from(accounts.value.values()).some(a =>
-          a.tasks.some(t => t.id === id && !t.trashed)
-        ) ||
-        createTaskSnapshot(today.value).tasks.some(
-          t => t.id === id && !t.trashed
-        )
-        ? "denied"
-        : "missing";
+      return access.hasTask(id) ? "denied" : "missing";
     },
+    loading,
+    saving,
+    failed,
+    reload,
+    loadDetail,
+    query,
     today,
     menu,
     collapsed,

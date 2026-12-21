@@ -21,6 +21,8 @@ const assignee = ref("");
 const members = computed(
   () => store.groups.find(g => g.id === props.groupId)?.members
 );
+// 保存打开表单时的版本，不能用刷新后的版本覆盖其他窗口的新内容。
+const version = props.task?.version;
 const draft = reactive(store.draftFor(props.view, props.task));
 if (!props.task && props.initialDue) draft.due = props.initialDue;
 if (!props.task) draft.title = props.initialTitle ?? "";
@@ -61,7 +63,7 @@ async function submit() {
     ElMessage.success("分配成功");
     return true;
   }
-  if (!store.saveTask(draft, props.view, props.task?.id)) {
+  if (!(await store.saveTask(draft, props.view, props.task?.id, version))) {
     ElMessage.warning("请检查任务内容及操作权限");
     return false;
   }

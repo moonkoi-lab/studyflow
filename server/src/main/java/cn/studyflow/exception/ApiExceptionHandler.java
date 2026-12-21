@@ -40,10 +40,16 @@ public class ApiExceptionHandler {
         return failure(401, "SESSION_INVALID", "认证失败，请重新登录", error);
     }
 
+    /** 仅返回任务模块预定义的业务提示。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> task(cn.studyflow.task.TaskError error) {
+        return failure(error.status, error.code, error.getMessage(), error);
+    }
+
     /** 数据库唯一约束处理注册并发；禁止直接把底层数据库错误返回给用户。 */
     @ExceptionHandler
     ResponseEntity<ApiResponse<Void>> duplicate(DuplicateKeyException error) {
-        return failure(409, "DUPLICATE", "用户名已存在", error);
+        return failure(409, "DUPLICATE", "名称已存在", error);
     }
 
     /** 数据源不可用时拒绝报告健康，日志仅记录异常类型用于排查。 */

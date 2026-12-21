@@ -25,7 +25,9 @@ export function groupAccess(
       avatar: changes?.avatar ?? p.avatar
     };
   }
-  const data = ref(createGroupSample(today));
+  const data = ref<ReturnType<typeof createGroupSample>>(
+    import.meta.env.DEV ? createGroupSample(today) : { groups: [], tasks: [] }
+  );
   const mine = computed(() =>
     data.value.groups.filter(
       g => user.account?.enabled && g.members.includes(current())
