@@ -80,8 +80,8 @@ const onRegister = () => router.push("/register");
           <el-form-item prop="username">
             <el-input
               v-model="ruleForm.username"
-              aria-label="用户名 / 邮箱"
-              placeholder="用户名 / 邮箱"
+              aria-label="用户名"
+              placeholder="用户名"
               autocomplete="username"
               name="username"
             />

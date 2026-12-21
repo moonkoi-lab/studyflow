@@ -1,6 +1,6 @@
 # 任务与当前状态
 
-最近更新：2026-12-21。第二十二阶段见 T-08f。
+最近更新：2026-12-22。第二十三阶段见 T-09。
 
 ## 状态规则
 
@@ -32,7 +32,7 @@
 | T-08d | 第二十阶段 · 个人任务与分类联调 | 待验收 | [接口](docs/API.md)、[测试记录](docs/TESTING.md)、[学习笔记](docs/learning/backend/03-task-management.md)。小组与评论见 T-08e |
 | T-08e | 第二十一阶段 · 小组协作、单人分配与评论联调 | 待验收 | [接口](docs/API.md)、[双账号测试与截图](docs/TESTING.md)、[学习笔记](docs/learning/backend/04-group-collaboration.md)。管理端组长转让留到第二十二阶段 |
 | T-08f | 第二十二阶段 · 个人设置、后台管理、公告及统计 | 待验收 | [接口](docs/API.md)、[测试与截图](docs/TESTING.md)、[学习笔记 05–08](docs/learning/backend/README.md) |
-| T-09 | 模块联调及核心测试 / N-01–N-03 | 进行中 | 模块联调证据见 T-08c 至 T-08f，第 23 阶段统一回归 |
+| T-09 | 第二十三阶段 · 全系统联调与回归 / N-01–N-03 | 待验收 | [验收报告](docs/SYSTEM_ACCEPTANCE.md)、[学习笔记](docs/learning/backend/09-system-integration.md)。等待用户验收，未进入部署 |
 | T-10  | 部署、论文与答辩 / D-01、D-03                                | 待开发 | DEPLOYMENT 是准备清单，未生产部署；学校日期差异与部署方式 DEC-P09/P10                                                                                 |
 | T-11  | 反馈、设置等扩展                                             | 待确认 | 按 DEC-P11 排期；不能代替学校必做范围                                                                                                                 |
 

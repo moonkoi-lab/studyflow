@@ -1,6 +1,6 @@
 # API 现状与接口设计
 
-认证以文末第十九阶段实测契约为准。任务、小组和管理等业务按第 20 至 22 阶段契约联调。开发环境的 /get-async-routes 只提供模板路由，不提供登录身份。
+认证以文末第十九阶段实测契约为准。任务、小组和管理等业务按第 20 至 22 阶段契约联调。开发和生产均使用本地路由，无模拟路由请求。[页面与控制器映射](SYSTEM_ACCEPTANCE.md)按实际注解列出。
 
 ## 第 22 阶段联调补充
 
@@ -53,7 +53,7 @@
 | PUT /me/avatar | multipart 的 file，JPG/PNG | Profile，返回新头像地址 |
 | PUT /me/password | currentPassword, newPassword, confirmPassword | 撤销全部会话，重新登录 |
 
-Profile 为 id、username、nickname、email、avatar、role、version。Session 包含 Profile、roles、permissions、accessToken、expires，资料字段平铺。适配层将 ADMIN 映射到 admin，LEARNER 到 common。组长按组查询。权限字符串沿用现有前端配置，不能作为服务端授权凭据。刷新令牌拟移入 HttpOnly Cookie，需调整 web/src/api/user.ts、utils/auth.ts、utils/http 与 Store 的 refreshToken 必填假设。
+Profile 为 id、username、nickname、email、avatar、role、version。Session 包含 Profile、roles、permissions、accessToken、expires，资料字段平铺。适配层将 ADMIN 映射到 admin，LEARNER 到 common。组长按组查询。权限字符串沿用现有前端配置，不能作为服务端授权凭据。刷新凭据由 HttpOnly Cookie 承载。登录只接受用户名，邮箱允许重复。
 
 ### 任务域 · F-02 至 F-06、F-08 至 F-10
 

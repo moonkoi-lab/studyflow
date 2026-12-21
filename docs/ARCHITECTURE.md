@@ -121,10 +121,10 @@ flowchart LR
 
 | 建议业务包 | 职责与边界 | 前端核对入口（web/src 下） |
 | --- | --- | --- |
-| identity | F-01、F-11，账号、会话、本人资料与管理员账号维护 | api/user.ts、store/modules/user.ts、mocks/registration.ts |
+| identity | F-01、F-11，账号、会话、本人资料与管理员账号维护 | api/user.ts、store/modules/user.ts |
 | catalog | F-05、F-13，个人清单、标签及系统类别 | store/modules/tasks.ts、components/TaskMenu |
 | task | F-02–06、F-09，任务、子项、进度、评论、检索与日历 | store/taskModel.ts、store/modules/tasks.ts、views/welcome |
-| group | F-07、F-08、F-12，组员、组长、分配与冻结 | store/groupAccess.ts、mocks/groups.ts |
+| group | F-07、F-08、F-12，组员、组长、分配与冻结 | store/modules/tasks.ts、api/tasks.ts |
 | notice | F-14，公告生命周期与阅读 | store/modules/announcements.ts、store/admin.ts |
 | statistics | F-10、F-15，授权范围内的只读聚合，供概览复用 | views/statistics、store/modules/tasks.ts、views/admin |
 | shared | 认证上下文、时钟、错误码、分页、异常转换 | utils/http、router |
@@ -158,3 +158,7 @@ security 负责密钥加载、签发、解码和过滤器链。identity 负责�
 ## 第二十一阶段 · 协作与评论
 
 cn.studyflow.task 包内的 GroupController 分发到 GroupService（成员与身份）和 TaskService（统一任务与评论）。GroupMapper 负责关系查询、组行锁和评论读写，TaskMapper、TaskProgress 复用已有持久化与进度规则。小组页按当前路由读取任务，分配给我和日历按负责人及有效成员过滤，详情独立拉取历史及评论。Pinia 切换账号清空快照，写入后重新查询。跨账号通过再次查询或刷新同步，无实时推送。第 22 阶段删除旧 groupAccess 模拟层，后台复用真实组关系。web/src/api/modules.ts 共用认证客户端，设置、管理、公告和统计分别由 SettingsService、AdminService、NoticeService 和 StatisticsService 处理。
+
+## 第 23 阶段 · 系统联调
+
+历史 Mock 章节仅供追溯。开发与生产使用 router/modules/home.ts 和 adminPages.ts，initRouter 只初始化本地菜单和兜底路由。接口入口为 web/src/api 下的 user、tasks、modules，统一经 utils/http 请求同源服务。开发代理只负责转发。权限以服务端为准。

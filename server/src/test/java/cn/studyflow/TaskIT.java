@@ -45,6 +45,7 @@ class TaskIT {
         String name = "task_it_"+UUID.randomUUID();
         String password = UUID.randomUUID().toString();
         if (names.isEmpty()) initialPassword=password;
+        if (names.size()==1) secondPassword=password;
         call(null,"POST","register",null,Map.of("username",name,"email",name+"@example.invalid","password",password),201);
         names.add(name);
         return call(null,"POST","login",null,Map.of("username",name,"password",password),200).get("accessToken").asString();
@@ -181,6 +182,23 @@ class TaskIT {
             assertEquals(Set.of(200,409),Set.of(results.get(0).get(),results.get(1).get()));
             assertEquals(1,get(p+"/history").get("total").asInt());
         }
+    }
+
+    /** 同名标签按账号独立创建，跨年日历包含区间两端，不能穿透私人任务边界。 */
+    @Test
+    void calendarAcrossYears() throws Exception {
+        String range = "tasks/calendar?from=2027-12-31&to=2028-01-01";
+        String tag = create("tags", Map.of("name", "跨年"));
+        for (String date : List.of("2027-12-30", "2027-12-31", "2028-01-01", "2028-01-02")) {
+            create("tasks", Map.of("title", date, "dueDate", date, "tagNames", List.of("跨年")));
+        }
+        var calendar = get(range);
+        assertEquals(2, calendar.size());
+        assertEquals("2027-12-31", calendar.get("2027-12-31").get(0).get("title").asString());
+        assertEquals("2028-01-01", calendar.get("2028-01-01").get(0).get("title").asString());
+        assertEquals(0, call(b, "GET", range, null, null, 200).size());
+        call(b, "POST", "tasks", null, Map.of("title", "独立标签", "tagNames", List.of("跨年")), 201);
+        assertNotEquals(tag, call(b, "GET", "tags", null, null, 200).get(0).get("id").asString());
     }
 
     @Test
@@ -381,6 +399,34 @@ class TaskIT {
         call(a,"PATCH","admin/users/"+bid,0,Map.of("enabled",false),200);
         call(b,"GET","me",null,null,401);
     }
+    /** 同一条私人任务贯穿类别停用及账号停用、重新登录，验证管理员只获得汇总。 */
+    @Test
+    void categoryAndAccountContinuity() throws Exception {
+        promote();
+        String category = create("admin/categories", Map.of("name", names.getFirst(), "enabled", true));
+        categoryFixture = Long.valueOf(category);
+        String owner = call(b, "GET", "me", null, null, 200).get("id").asString();
+        Map<String,String> draft = Map.of("title", "保留历史", "categoryId", category);
+        String path = "tasks/" + call(b, "POST", "tasks", null, draft, 201).get("id").asString();
+        call(a, "GET", path, null, null, 404);
+        assertEquals(1, get("admin/categories?keyword=" + names.getFirst()).get("items").get(0).get("count").asInt());
+        call(a, "PATCH", "admin/categories/" + category, 0, Map.of("enabled", false), 200);
+        call(b, "POST", "tasks", null, draft, 400);
+        assertEquals(category, call(b, "GET", path, null, null, 200).get("categoryId").asString());
+        call(a, "PATCH", "admin/categories/" + category, 1, Map.of("enabled", true), 200);
+
+        String user = "admin/users/" + owner;
+        var credentials = Map.of("username", names.get(1), "password", secondPassword);
+        call(a, "PATCH", user, 0, Map.of("enabled", false), 200);
+        call(b, "GET", path, null, null, 401);
+        call(null, "POST", "login", null, credentials, 401);
+        call(a, "PATCH", user, 1, Map.of("enabled", true), 200);
+        call(b, "GET", path, null, null, 401);
+        String fresh = call(null, "POST", "login", null, credentials, 200).get("accessToken").asString();
+        assertEquals("保留历史", call(fresh, "GET", path, null, null, 200).get("title").asString());
+    }
+
+    private String secondPassword;
     private String noticeFixture;
     @Test
     void notices() throws Exception {

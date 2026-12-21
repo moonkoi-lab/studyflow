@@ -1,6 +1,6 @@
 # 运行与部署准备
 
-更新：2026-12-20。认证已同源联调，其他业务仅开发环境模拟。未验证生产部署。
+更新：2026-12-22。全部业务模块已在本机通过同源代理接入，生产包已本地预览。未验证生产部署。
 
 ## 本地开发现状
 
@@ -17,7 +17,7 @@
 | VITE_CDN                   | production=false、staging=true                        | 预发布与生产依赖加载有差异，部署前核验目标网络               |
 | VITE_COMPRESSION           | production/staging 为 none                            | 不推定服务端已有压缩                                         |
 | Vite proxy / Axios | 同源 /api/v1 转发至 STUDYFLOW_API_TARGET，默认 http://127.0.0.1:8080 | 部署时需独立配置 HTTPS 反向代理，证书见根 README |
-| 生产 Mock | Fake Server enableProd=false | 业务接口未完成前禁用对应模拟页面 |
+| 生产 Mock | 已移除 Fake Server 插件与模拟路由 | 发布前验证同源 /api/v1 及未登录拒绝响应 |
 | 构建产物                   | web/dist/                                             | 不提交 Git；本轮未重新生成                                   |
 | Dockerfile                 | 模板 Node 20 Alpine 构建、nginx 静态托管、pnpm@latest | 未验证，与本地固定 Node 基线不一致，不能直接视为最终部署文件 |
 

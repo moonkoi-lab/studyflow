@@ -283,3 +283,7 @@ PK(user_id,announcement_id) I(announcement_id,user_id)
 未修改表结构。仅在已初始化的本机 studyflow_test 使用 [03-test-categories.sql](../sql/03-test-categories.sql)，通过本地私有凭据运行 mysql 客户端并执行 SOURCE sql/03-test-categories.sql。只补语言学习、编程学习、毕业设计，不重置已有类别。2026-12-20 首次新增 3 条，重跑新增 0 条。勿重跑首次建库脚本。
 
 个人写入先锁 app_user 行，再核验本人任务和版本。此阶段同一账号的任务写入串行，未实现跨组写入。业务日按 Asia/Shanghai，完成和删除时刻使用 UTC。删除清单先将含垃圾桶在内的关联任务 list_id 置空。删除标签仅级联关联行。永久删除沿用现有外键，见 DECISIONS 第二十阶段。
+
+## 第 23 阶段 · 系统联调
+
+本机 studyflow_test 只读核查见[报告](SYSTEM_ACCEPTANCE.md)。本轮未执行建库、迁移或重建索引。临时数据按本轮唯一用户名、邮箱和外键关系定向清理。

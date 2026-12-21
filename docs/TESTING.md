@@ -317,3 +317,7 @@ macOS、Node 22.20.0，CHOKIDAR_USEPOLLING=true pnpm dev --host 127.0.0.1，临�
 - [个人设置](ui/integration22/settings.png) · [用户](ui/integration22/users.png) · [小组](ui/integration22/groups.png) · [类别](ui/integration22/categories.png) · [公告](ui/integration22/announcement.png) · [个人统计](ui/integration22/statistics.png) · [概览](ui/integration22/overview.png) · [全站统计](ui/integration22/platform.png)
 - 截图用于真实接口回读检查，未重新完成 Figma 逐像素对比。未做生产部署、全站压测或文件系统断电恢复测试。
 - 最终构建另跑双账号协作浏览器回归，创建与加入、分配、进度、评论、日历、移除与重新加入、个人任务评论通过。
+
+## 第 23 阶段 · 系统联调
+
+2026-12-22 的命令、环境、测试方式、异常、范围和截图见[系统验收报告](SYSTEM_ACCEPTANCE.md)。新增 TaskIT.categoryAndAccountContinuity，重跑时仅可连接授权的本机 studyflow_test。

@@ -4,7 +4,9 @@
 
 ## 当前状态
 
-截至 2026-12-21，认证、个人任务、子项、进度历史、清单、标签、日历、小组协作与任务评论使用真实 Spring Boot 与 MySQL。个人设置、系统公告、个人统计和管理后台已接入真实接口。头像使用[本地私有目录](docs/DEPLOYMENT.md)。历史演示账号不再提供登录资格。见 [TASKS](TASKS.md) 和[认证测试](docs/TESTING.md)。
+[第 23 阶段验收报告与截图](docs/SYSTEM_ACCEPTANCE.md) · [系统联调学习笔记](docs/learning/backend/09-system-integration.md)。开发与生产均使用真实接口，前端独立启动无法完成业务操作。
+
+截至 2026-12-22，认证、个人任务、子项、进度历史、清单、标签、日历、小组协作与任务评论使用真实 Spring Boot 与 MySQL。个人设置、系统公告、个人统计和管理后台已接入真实接口。头像使用[本地私有目录](docs/DEPLOYMENT.md)。历史演示账号不再提供登录资格。见 [TASKS](TASKS.md) 和[认证测试](docs/TESTING.md)。
 
 ## 技术栈与目录
 
@@ -79,7 +81,7 @@ npx --yes pnpm@10.11.0 build
 - [REQUIREMENTS：必做需求与验收标准](docs/REQUIREMENTS.md)
 - [PLANS：阶段和依赖](PLANS.md) · [TASKS：当前状态](TASKS.md)
 - [DESIGN：画板导航与证据](docs/DESIGN.md) · [ARCHITECTURE：当前与目标架构](docs/ARCHITECTURE.md)
-- [DATABASE：E-R 图与数据字典](docs/DATABASE.md) · [API：现有 Mock 与接口评审稿](docs/API.md) · [PERMISSIONS：权限边界](docs/PERMISSIONS.md)
+- [DATABASE：E-R 图与数据字典](docs/DATABASE.md) · [API：真实接口与阶段契约](docs/API.md) · [PERMISSIONS：权限边界](docs/PERMISSIONS.md)
 - [TESTING：测试与记录](docs/TESTING.md) · [DEPLOYMENT：部署准备](docs/DEPLOYMENT.md)
 - [DECISIONS：待确认问题](docs/DECISIONS.md) · [CHANGELOG：变更](CHANGELOG.md)
 

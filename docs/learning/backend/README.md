@@ -47,3 +47,7 @@
 [03 · 个人任务、子项与事务](03-task-management.md) 追踪勾选子项、进度记录和跨页面回读。
 
 继续阅读 [04 小组协作](04-group-collaboration.md)、[05 设置与头像](05-user-settings.md)、[06 后台管理](06-admin-management.md)、[07 公告与阅读](07-announcements.md)、[08 统计](08-statistics.md)。
+
+## 第 23 阶段 · 系统联调
+
+[09 · 从 Vue 请求追踪到 MySQL，再验证刷新与重启](09-system-integration.md)。

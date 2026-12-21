@@ -13,3 +13,6 @@
 /server/.idea/
 /server/*.iml
 /server/.keys/
+
+# pnpm 在仓库内生成的本地缓存
+/.pnpm-store/

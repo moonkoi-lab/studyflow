@@ -6,7 +6,7 @@ export const loginRules: FormRules = {
     {
       required: true,
       whitespace: true,
-      message: "请输入用户名或邮箱",
+      message: "请输入用户名",
       trigger: "blur"
     }
   ],
