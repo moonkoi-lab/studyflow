@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UserAvatar from "@/components/UserAvatar.vue";
 import { computed, ref } from "vue";
 import Settings from "~icons/lucide/settings";
 import Logout from "~icons/lucide/log-out";
@@ -54,16 +55,16 @@ function handleAccount(command: string) {
           aria-haspopup="menu"
           :aria-expanded="accountOpen"
         >
-          <el-avatar :size="34" :src="user.avatar" :alt="user.name">
+          <UserAvatar :size="34" :src="user.avatar" :alt="user.name">
             {{ user.name.slice(0, 1) }}
-          </el-avatar>
+          </UserAvatar>
         </el-button>
         <template #dropdown>
           <div class="studyflow-account">
             <div class="studyflow-account__identity">
-              <el-avatar :size="34" :src="user.avatar" :alt="user.name">
+              <UserAvatar :size="34" :src="user.avatar" :alt="user.name">
                 {{ user.name.slice(0, 1) }}
-              </el-avatar>
+              </UserAvatar>
               <div class="studyflow-account__text">
                 <strong>{{ user.name }}</strong>
                 <span>{{ user.roleLabel }}</span>

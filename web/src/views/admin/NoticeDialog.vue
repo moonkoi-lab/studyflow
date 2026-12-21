@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onScopeDispose, reactive, ref } from "vue";
 import type { FormInstance } from "element-plus";
-import type { Announcement } from "@/mocks/announcements";
-import { useAdmin } from "@/store/admin";
+import type { Announcement } from "@/store/modules/announcements";
+import { api, reportApi } from "@/api/modules";
+import { ElMessage } from "element-plus";
 import { useUserStore } from "@/store/modules/user";
 import TaskDialog from "../welcome/TaskDialog.vue";
 const props = defineProps<{ notice?: Announcement }>();
@@ -13,22 +14,30 @@ let closed = false;
 onScopeDispose(() => {
   closed = true;
 });
-const { publish, editNotice } = useAdmin();
+
 const form = ref<FormInstance>();
 const draft = reactive({
   title: "",
   body: "",
-  status: "published",
+  status: "PUBLISHED",
   ...props.notice
 });
 async function submit() {
   if (!(await form.value?.validate().catch(() => false))) return false;
 
-  // 模拟请求延迟，关闭弹窗或切换账号后放弃本次写入。
-  await new Promise(resolve => setTimeout(resolve, 250));
   if (closed || user.username !== actor) return false;
-  if (props.notice) return editNotice(props.notice.id, draft.title, draft.body);
-  if (!publish(draft.title, draft.body)) return false;
+  try {
+    await api(
+      "admin/announcements" + (props.notice ? "/" + props.notice.id : ""),
+      props.notice ? "patch" : "post",
+      { title: draft.title, body: draft.body },
+      props.notice?.version
+    );
+    ElMessage.success(props.notice ? "公告已保存" : "公告已发布");
+  } catch (error) {
+    reportApi(error);
+    return false;
+  }
   emit("published");
   return true;
 }
@@ -68,10 +77,10 @@ async function submit() {
       <el-form-item label="发布状态"
         ><el-select v-model="draft.status" :disabled="!!notice"
           ><el-option
-            value="published"
+            value="PUBLISHED"
             :label="notice ? '已发布' : '立即发布'" /><el-option
             v-if="notice"
-            value="withdrawn"
+            value="WITHDRAWN"
             label="已下线" /></el-select
       ></el-form-item>
     </el-form>

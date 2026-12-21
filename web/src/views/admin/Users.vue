@@ -1,38 +1,56 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive, ref } from "vue";
 import dayjs from "dayjs";
 import Plus from "~icons/lucide/plus";
-import { useAdmin, type ManagedUser } from "@/store/admin";
+import { usePage } from "@/api/modules";
+import { saveUser, type Account, type ManagedUser } from "@/store/admin";
 import { useUserStore } from "@/store/modules/user";
 import TaskBoard from "../welcome/TaskBoard.vue";
 import UserDialog from "./UserDialog.vue";
 const user = useUserStore();
-const { accounts, save } = useAdmin();
+
 const filter = reactive({ keyword: "", role: "" });
 const query = ref({ ...filter }),
-  page = ref(1),
   editor = ref<ManagedUser | null>();
 function search() {
   query.value = { ...filter };
   page.value = 1;
 }
-const matches = computed(() =>
-  accounts.value.filter(a => {
-    const { keyword, role } = query.value;
-    return (
-      (!role || (role === "LEADER" ? a.leader : a.role === role)) &&
-      [a.username, a.name].some(v =>
-        v.toLowerCase().includes(keyword.trim().toLowerCase())
-      )
-    );
-  })
-);
 const size = 5;
-const pages = computed(() => Math.ceil(matches.value.length / size));
-watch(pages, n => (page.value = Math.max(1, Math.min(page.value, n))));
-const rows = computed(() =>
-  matches.value.slice((page.value - 1) * size, page.value * size)
+const {
+  rows: accounts,
+  page,
+  total,
+  loading,
+  reload
+} = usePage<Account>(
+  () => "admin/users",
+  () => ({
+    keyword: query.value.keyword,
+    role:
+      query.value.role === "LEADER" ? undefined : query.value.role || undefined,
+    isLeader: query.value.role === "LEADER" ? true : undefined
+  }),
+  size
 );
+const rows = computed(() =>
+  accounts.value.map(a => ({
+    ...a,
+    name: a.nickname,
+    leader: a.isLeader,
+    joined: a.createdAt
+  }))
+);
+const pages = computed(() => Math.ceil(total.value / size));
+async function toggle(row: ManagedUser) {
+  if (await saveUser({ ...row, enabled: !row.enabled }, row)) await reload();
+}
+function saved() {
+  if (!editor.value) {
+    filter.keyword = filter.role = "";
+    search();
+  } else void reload();
+}
 </script>
 <template>
   <TaskBoard title="用户管理" subtitle="维护用户账号、角色和启用状态">
@@ -57,7 +75,12 @@ const rows = computed(() =>
         ><Plus />新增用户</el-button
       >
     </el-form>
-    <el-table :data="rows" row-key="username" empty-text="暂无符合条件的用户">
+    <el-table
+      v-loading="loading"
+      :data="rows"
+      row-key="username"
+      empty-text="暂无符合条件的用户"
+    >
       <el-table-column
         prop="username"
         label="用户名"
@@ -92,7 +115,7 @@ const rows = computed(() =>
             ><el-divider direction="vertical" /><el-button
               link
               type="primary"
-              @click="save({ ...row, enabled: !row.enabled })"
+              @click="toggle(row)"
               >{{ row.enabled ? "停用" : "启用" }}</el-button
             ></template
           ></template
@@ -100,12 +123,12 @@ const rows = computed(() =>
       >
     </el-table>
     <footer>
-      共 {{ matches.length }} 条记录　 第 {{ page }} 页 / {{ pages || 1
+      共 {{ total }} 条记录　 第 {{ page }} 页 / {{ pages || 1
       }}<el-pagination
         v-model:current-page="page"
         hide-on-single-page
         small
-        :total="matches.length"
+        :total="total"
         :page-size="size"
         layout="prev,pager,next"
       />
@@ -113,6 +136,7 @@ const rows = computed(() =>
     <UserDialog
       v-if="editor !== undefined"
       :account="editor ?? undefined"
+      @saved="saved"
       @close="editor = undefined"
     />
   </TaskBoard>

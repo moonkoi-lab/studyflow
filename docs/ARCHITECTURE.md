@@ -151,10 +151,10 @@ security 负责密钥加载、签发、解码和过滤器链。identity 负责�
 
 ## 第二十阶段 · 个人任务真实调用链
 
-本节替代此前个人任务 Mock 快照说明。web/src/api/tasks.ts 复用 Axios、JWT 与 csrfHeaders。Pinia 的 modules/tasks.ts 只维护当前查询的响应快照，按页读取并回读分类和角标，账号切换清空快照，过期响应丢弃。静态菜单在 store/taskMenu.ts。日历按可见日期范围查询。个人任务使用后端整数进度。统计页面暂按 Vue 中的个人数据计算，尚无正式统计接口。
+本节替代此前个人任务 Mock 快照说明。web/src/api/tasks.ts 复用 Axios、JWT 与 csrfHeaders。Pinia 的 modules/tasks.ts 只维护当前查询的响应快照，按页读取并回读分类和角标，账号切换清空快照，过期响应丢弃。静态菜单在 store/taskMenu.ts。日历按可见日期范围查询。个人任务使用后端整数进度。第 22 阶段起统计页由 StatisticsMapper 执行 MySQL 聚合，StatisticsService 补零并计算完成率。
 
 后端 cn.studyflow.task 按 TaskController、TaskService、TaskMapper 分层，TaskInput 校验写字段，TaskQuery 构建参数化查询，TaskProgress 负责计算和恢复快照，TaskViews 隔离实体和响应。异常统一由 ApiExceptionHandler 转换。代码走读见 [第三章](learning/backend/03-task-management.md)。
 
 ## 第二十一阶段 · 协作与评论
 
-cn.studyflow.task 包内的 GroupController 分发到 GroupService（成员与身份）和 TaskService（统一任务与评论）。GroupMapper 负责关系查询、组行锁和评论读写，TaskMapper、TaskProgress 复用已有持久化与进度规则。小组页按当前路由读取任务，分配给我和日历按负责人及有效成员过滤，详情独立拉取历史及评论。Pinia 切换账号清空快照，写入后重新查询。跨账号通过再次查询或刷新同步，无实时推送。store/groupAccess.ts 仅供开发环境后台模拟，学习者端不取该数据。
+cn.studyflow.task 包内的 GroupController 分发到 GroupService（成员与身份）和 TaskService（统一任务与评论）。GroupMapper 负责关系查询、组行锁和评论读写，TaskMapper、TaskProgress 复用已有持久化与进度规则。小组页按当前路由读取任务，分配给我和日历按负责人及有效成员过滤，详情独立拉取历史及评论。Pinia 切换账号清空快照，写入后重新查询。跨账号通过再次查询或刷新同步，无实时推送。第 22 阶段删除旧 groupAccess 模拟层，后台复用真实组关系。web/src/api/modules.ts 共用认证客户端，设置、管理、公告和统计分别由 SettingsService、AdminService、NoticeService 和 StatisticsService 处理。

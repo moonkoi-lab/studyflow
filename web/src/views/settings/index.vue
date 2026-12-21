@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { api, reportApi } from "@/api/modules";
+import type { Profile } from "@/api/user";
+import UserAvatar from "@/components/UserAvatar.vue";
 import { reactive, ref, watch } from "vue";
 import { ElMessage, type FormInstance } from "element-plus";
 import { useUserStore } from "@/store/modules/user";
@@ -7,6 +10,8 @@ import TaskBoard from "../welcome/TaskBoard.vue";
 import Eye from "~icons/lucide/eye";
 import Hidden from "~icons/lucide/eye-off";
 import AvatarDialog from "./AvatarDialog.vue";
+import { useRouter } from "vue-router";
+const router = useRouter();
 const user = useUserStore();
 const editing = ref(false),
   basic = ref<FormInstance>(),
@@ -21,7 +26,7 @@ const visible = reactive({ current: false, next: false, again: false });
 const password = reactive({ current: "", next: "", again: "" });
 const busy = reactive({ basic: false, security: false });
 watch(
-  () => user.businessId,
+  () => user.id,
   () => {
     editing.value = false;
     draft.name = user.profile.name;
@@ -34,27 +39,42 @@ watch(
   { immediate: true }
 );
 async function save(kind: "basic" | "security") {
-  const id = user.businessId;
+  const id = user.id;
   if (busy[kind]) return;
   busy[kind] = true;
   try {
     const form = kind === "basic" ? basic : security;
     if (!(await form.value?.validate().catch(() => false))) return;
-    if (!id || id !== user.businessId) return;
+    if (!id || id !== user.id) return;
     if (kind === "basic") {
-      user.updateProfile(id, {
-        name: draft.name.trim(),
-        email: draft.email.trim()
-      });
+      const profile = await api<Profile>(
+        "me",
+        "patch",
+        { nickname: draft.name.trim(), email: draft.email.trim() },
+        user.version
+      );
+      await user.applyProfile(profile);
       draft.name = user.profile.name;
       ElMessage.success("资料已保存");
     } else {
+      await api(
+        "me/password",
+        "put",
+        {
+          currentPassword: password.current,
+          newPassword: password.next,
+          confirmPassword: password.again
+        },
+        user.version
+      );
+      user.clearSession();
+      await router.replace("/login");
       visible.current = visible.next = visible.again = false;
       password.current = password.next = password.again = "";
-      ElMessage.success("模拟提交成功，登录密码未实际变更");
+      ElMessage.success("密码已修改，请重新登录");
     }
-  } catch {
-    ElMessage.error("提交失败，请重试");
+  } catch (error) {
+    reportApi(error);
   } finally {
     busy[kind] = false;
   }
@@ -68,9 +88,9 @@ async function save(kind: "basic" | "security") {
           <h2>基本资料</h2>
           <p>管理头像、昵称及个人联系信息</p>
           <div class="photo">
-            <el-avatar :size="72" :src="user.profile.avatar">{{
+            <UserAvatar :size="72" :src="user.profile.avatar">{{
               user.profile.name.slice(0, 1)
-            }}</el-avatar>
+            }}</UserAvatar>
             <div>
               <el-button @click="editing = true">更换头像</el-button>
               <p>支持 JPG、PNG 图片</p>
@@ -143,8 +163,11 @@ async function save(kind: "basic" | "security") {
                 },
                 {
                   validator: () =>
-                    key !== 'again' || password.next === password.again,
-                  message: '两次输入的密码不一致',
+                    key === 'next'
+                      ? password.next.length >= 8
+                      : key !== 'again' || password.next === password.again,
+                  message:
+                    key === 'next' ? '密码至少 8 位' : '两次输入的密码不一致',
                   trigger: 'blur'
                 }
               ]"

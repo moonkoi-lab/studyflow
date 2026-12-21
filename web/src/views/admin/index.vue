@@ -5,18 +5,45 @@ import dayjs from "dayjs";
 import StudyMenu from "../welcome/StudyMenu.vue";
 import TaskBoard from "../welcome/TaskBoard.vue";
 import StatisticsCards from "../statistics/StatisticsCards.vue";
-import { rate } from "../statistics/statistics";
-import { useTaskStore } from "@/store/modules/tasks";
+import type { Platform } from "../statistics/statistics";
+
 import { useUserStore } from "@/store/modules/user";
-import { useAdmin } from "@/store/admin";
+import { api, reportApi } from "@/api/modules";
 import Maintenance from "./Maintenance.vue";
 import Notices from "./Notices.vue";
 import PlatformStats from "./PlatformStats.vue";
 import Users from "./Users.vue";
 const route = useRoute(),
-  store = useTaskStore(),
   user = useUserStore();
-const { accounts, recent } = useAdmin();
+const result = ref<Platform>(),
+  loading = ref(false);
+const recent = computed(() => result.value?.recentAnnouncements ?? []);
+watch(
+  () => route.name,
+  async (name, _, cleanup) => {
+    let active = true;
+    cleanup(() => {
+      active = false;
+    });
+    result.value = undefined;
+    if (name !== "StudyAdmin" && name !== "AdminStatistics") {
+      loading.value = false;
+      return;
+    }
+    loading.value = true;
+    try {
+      const next = await api<Platform>(
+        name === "StudyAdmin" ? "admin/overview" : "admin/statistics"
+      );
+      if (active) result.value = next;
+    } catch (e) {
+      if (active) reportApi(e);
+    } finally {
+      if (active) loading.value = false;
+    }
+  },
+  { immediate: true }
+);
 const selected = ref("");
 watch(
   () => route.path,
@@ -24,24 +51,28 @@ watch(
 );
 const detail = computed(() => recent.value.find(a => a.id === selected.value));
 const cards = computed(() => {
-  const { total, done, groups } = store.platformTotals ?? {
-    total: 0,
-    done: 0,
-    groups: 0
-  };
+  if (!result.value) return [];
+  const { total, done, groupCount: groups, userCount, rate } = result.value;
   return [
-    ["用户总数", accounts.value.length, "注册账号"],
+    ["用户总数", userCount, "注册账号"],
     ["学习小组", groups, "有效小组"],
     ["任务总数", total, "全站任务"],
-    ["任务完成率", rate(done, total) + "%", "已完成 / 总数"]
+    ["任务完成率", rate + "%", "已完成 / 总数"]
   ];
 });
 </script>
 <template>
-  <div v-if="user.canAdmin" class="admin-space">
+  <div v-if="user.canAdmin" v-loading="loading" class="admin-space">
     <StudyMenu admin />
-    <TaskBoard
-      v-if="route.name === 'StudyAdmin'"
+    <el-empty
+      v-if="
+        !loading &&
+        !result &&
+        ['StudyAdmin', 'AdminStatistics'].includes(String(route.name))
+      "
+      description="统计加载失败，请刷新重试"
+    /><TaskBoard
+      v-else-if="route.name === 'StudyAdmin'"
       title="系统概览"
       subtitle="管理员工作台"
     >
@@ -62,7 +93,7 @@ const cards = computed(() => {
         <el-table-column label="状态" min-width="180"
           ><template #default="{ row }"
             ><el-tag
-              :type="row.status === 'published' ? 'primary' : 'warning'"
+              :type="row.status === 'PUBLISHED' ? 'primary' : 'warning'"
               >{{ row.status === "published" ? "已发布" : "已下线" }}</el-tag
             ></template
           ></el-table-column
@@ -93,7 +124,7 @@ const cards = computed(() => {
       :group="route.name === 'AdminGroups'"
     /><PlatformStats
       v-else-if="route.name === 'AdminStatistics'"
-      :users="accounts.length"
+      :totals="result"
     /><Notices v-else />
   </div>
 </template>

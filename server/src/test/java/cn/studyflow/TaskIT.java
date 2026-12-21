@@ -13,7 +13,9 @@ import tools.jackson.databind.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** 通过真实 HTTP 验证跨用户权限、CSRF、版本及持久化。只允许在回环的专用测试库运行。 */
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(properties="studyflow.avatar-dir=target/test-avatars",webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+/** 每个场景独立启动，避免多组临时账号共用同一限频窗口。 */
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @ActiveProfiles("local")
 class TaskIT {
     @Value("${local.server.port}") int port;
@@ -42,12 +44,17 @@ class TaskIT {
     private String account() throws Exception {
         String name = "task_it_"+UUID.randomUUID();
         String password = UUID.randomUUID().toString();
+        if (names.isEmpty()) initialPassword=password;
         call(null,"POST","register",null,Map.of("username",name,"email",name+"@example.invalid","password",password),201);
         names.add(name);
         return call(null,"POST","login",null,Map.of("username",name,"password",password),200).get("accessToken").asString();
     }
     @AfterEach
     void cleanup() {
+        if (noticeFixture!=null) {
+            db.update("DELETE FROM announcement_read WHERE announcement_id=?",noticeFixture);
+            db.update("DELETE FROM announcement WHERE id=?",noticeFixture);
+        }
         for (String group : testGroups) {
             db.update("DELETE FROM study_task WHERE group_id=?",group);
             db.update("DELETE FROM group_member WHERE group_id=?",group);
@@ -280,5 +287,167 @@ class TaskIT {
         String personal="tasks/"+create("tasks",Map.of("title","私人"))+"/comments";
         call(a,"POST",personal,null,Map.of("body","个人"),201);
         call(b,"GET",personal,null,null,404);
+    }
+    /** 修改资料只能影响本人。改密后原 JWT 立即失效。 */
+    @Test
+    void settings() throws Exception {
+        var me=get("me");
+        int version=me.get("version").asInt();
+        call(a,"PATCH","me",version,Map.of("role","ADMIN"),400);
+        call(a,"PATCH","me",version,Map.of("email","invalid"),400);
+        call(a,"PATCH","me",version,Map.of("nickname","新昵称","email",names.getFirst()+"@example.invalid"),200);
+        assertEquals("新昵称",get("me").get("nickname").asString());
+        assertNotEquals("新昵称",call(b,"GET","me",null,null,200).get("nickname").asString());
+        call(a,"PATCH","me",version,Map.of("nickname","过期"),409);
+        String next=UUID.randomUUID().toString();
+        call(a,"PUT","me/password",version+1,Map.of("currentPassword",next,"newPassword",next,"confirmPassword",next),400);
+        call(a,"PUT","me/password",version+1,Map.of("currentPassword",initialPassword,"newPassword",next,"confirmPassword",next),200);
+        call(a,"GET","me",null,null,401);
+        call(null,"POST","login",null,Map.of("username",names.getFirst(),"password",next),200);
+    }
+    private String initialPassword;
+    private HttpResponse<byte[]> upload(byte[] content,int version) throws Exception {
+        var bytes=new java.io.ByteArrayOutputStream();
+        bytes.write("--sf\r\nContent-Disposition: form-data; name=\"file\"; filename=\"image.png\"\r\nContent-Type: image/png\r\n\r\n".getBytes());
+        bytes.write(content);
+        bytes.write("\r\n--sf--\r\n".getBytes());
+        return client.send(request("me/avatar").header(header,csrf).header("Cookie",cookie)
+            .header("Authorization","Bearer "+a).header("If-Match","\""+version+"\"")
+            .header("Content-Type","multipart/form-data; boundary=sf")
+            .PUT(HttpRequest.BodyPublishers.ofByteArray(bytes.toByteArray())).build(),HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    @Test
+    void avatarUpload() throws Exception {
+        assertEquals(400,upload("not png".getBytes(),0).statusCode());
+        var oversized=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4097,1,2),"png",oversized);
+        assertEquals(400,upload(oversized.toByteArray(),0).statusCode());
+        assertEquals(413,upload(new byte[5242881],0).statusCode());
+        var image=new java.awt.image.BufferedImage(900,450,2);
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image,"png",bytes);
+        assertEquals(200,upload(bytes.toByteArray(),0).statusCode());
+        String url=get("me").get("avatar").asString();
+        assertTrue(url.startsWith("/api/v1/avatars/"));
+        String key=url.substring("/api/v1/avatars/".length());
+        var picture=client.send(request("avatars/"+key).header("Authorization","Bearer "+b).build(),HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200,picture.statusCode());
+        assertEquals(512,javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(picture.body())).getWidth());
+        call(null,"GET","avatars/"+key,null,null,401);
+        assertEquals(200,upload(bytes.toByteArray(),1).statusCode());
+        call(a,"GET","avatars/"+key,null,null,404);
+    }
+    /** 仅提升本轮随机测试账号，测试结束由原清理流程回收。 */
+    private void promote() {
+        assertEquals(1,db.update("UPDATE app_user SET role='ADMIN' WHERE username=?",names.getFirst()));
+    }
+
+    @Test
+    void management() throws Exception {
+        String uid=get("me").get("id").asString();
+        String bid=call(b,"GET","me",null,null,200).get("id").asString();
+        call(a,"GET","admin/users",null,null,403);
+        promote();
+        String username="task_it_"+UUID.randomUUID();
+        String secret=UUID.randomUUID().toString();
+        String id=create("admin/users",Map.of("username",username,"nickname","管理测试","enabled",true,"role","LEARNER","password",secret,"email",username+"@example.invalid"));
+        names.add(username);
+        assertEquals(1,get("admin/users?size=1").get("items").size());
+        assertEquals(1,get("admin/users?keyword="+username+"&role=LEARNER").get("total").asInt());
+        call(a,"PATCH","admin/users/"+uid,0,Map.of("enabled",false),409);
+        call(a,"PATCH","admin/users/"+uid,0,Map.of("role","LEARNER"),409);
+        call(a,"PATCH","admin/users/"+id,0,Map.of("enabled",false),200);
+        call(null,"POST","login",null,Map.of("username",username,"password",secret),401);
+        call(a,"PATCH","admin/users/"+id,1,Map.of("enabled",true,"nickname","改名"),200);
+        call(null,"POST","login",null,Map.of("username",username,"password",secret),200);
+        String gid=create("admin/groups",Map.of("name","协作","leaderId",uid,"enabled",true));
+        testGroups.add(gid);
+        call(a,"PATCH","admin/groups/"+gid,0,Map.of("leaderId",bid),400);
+        call(a,"POST","groups/"+gid+"/members",0,Map.of("userIds",List.of(bid)),200);
+        call(a,"PATCH","admin/groups/"+gid,1,Map.of("leaderId",bid),200);
+        assertEquals("MEMBER",get("groups/"+gid).get("myRole").asString());
+        call(b,"GET","admin/groups",null,null,403);
+        assertEquals(1,get("admin/users?isLeader=true&keyword="+names.get(1)).get("total").asInt());
+        assertEquals(1,get("admin/groups?size=1").get("items").size());
+        call(a,"PATCH","admin/groups/"+gid,2,Map.of("enabled",false),200);
+        assertEquals(2,get("admin/groups/"+gid).get("members").size());
+        String cid=create("admin/categories",Map.of("name",names.getFirst(),"enabled",true));
+        categoryFixture=Long.valueOf(cid);
+        call(a,"POST","admin/categories",null,Map.of("name",names.getFirst(),"enabled",true),409);
+        assertEquals(1,get("admin/categories?keyword="+names.getFirst()).get("total").asInt());
+        call(a,"PATCH","admin/categories/"+cid,0,Map.of("enabled",false),200);
+        call(b,"POST","tasks",null,Map.of("title","无效类别","categoryId",cid),400);
+        call(a,"PATCH","admin/users/"+bid,0,Map.of("enabled",false),200);
+        call(b,"GET","me",null,null,401);
+    }
+    private String noticeFixture;
+    @Test
+    void notices() throws Exception {
+        String path="admin/announcements";
+        var draft=Map.of("title","系统通知","body","正文");
+        call(b,"POST",path,null,draft,403);
+        promote();
+        noticeFixture=create(path,draft);
+        String item="announcements/"+noticeFixture;
+        var published=get(item);
+        assertFalse(published.get("read").asBoolean());
+        var first=call(b,"PUT",item+"/read",null,null,200);
+        assertEquals(first,call(b,"PUT",item+"/read",null,null,200));
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM announcement_read WHERE announcement_id=?",Integer.class,noticeFixture));
+        assertFalse(get(item).get("read").asBoolean());
+        var edited=call(a,"PATCH","admin/"+item,0,Map.of("title","修订","body","新版"),200);
+        assertEquals(published.get("publishedAt"),edited.get("publishedAt"));
+        assertTrue(call(b,"GET",item,null,null,200).get("read").asBoolean());
+        call(a,"POST","admin/"+item+"/withdraw",1,null,200);
+        call(b,"GET",item,null,null,404);
+        call(b,"PUT",item+"/read",null,null,404);
+        assertEquals("WITHDRAWN",get("admin/"+item).get("status").asString());
+        call(a,"PATCH","admin/"+item,2,draft,409);
+    }
+    @Test
+    void statistics() throws Exception {
+        String path="statistics/me";
+        assertEquals(0,get(path).get("rate").asInt());
+        call(b,"GET","admin/statistics",null,null,403);
+        call(a,"GET",path+"?days=8",null,null,400);
+        String list=create("lists",Map.of("name","复习"));
+        assertEquals(0,get(path).get("lists").get(0).get("rate").asInt());
+        String task="tasks/"+create("tasks",Map.of("title","个人任务","listId",list));
+        String second="tasks/"+create("tasks",Map.of("title","其他"));
+        call(a,"PUT",second+"/progress",0,Map.of("progress",40),200);
+        call(a,"PUT",task+"/completion",0,Map.of("completed",true),200);
+        var personal=get(path);
+        assertEquals(50,personal.get("rate").asInt());
+        assertEquals(1,personal.get("active").asInt());
+        assertEquals(100,personal.get("lists").get(0).get("rate").asInt());
+        assertEquals(1,personal.get("trend").get(6).get("count").asInt());
+        assertEquals(30,get(path+"?days=30").get("trend").size());
+        assertEquals(0,call(b,"GET",path+"?userId="+get("me").get("id").asString(),null,null,200).get("total").asInt());
+        call(a,"PUT",task+"/completion",1,Map.of("completed",false),200);
+        call(a,"PUT",task+"/completion",2,Map.of("completed",true),200);
+        assertEquals(1,get(path).get("trend").get(6).get("count").asInt());
+        call(a,"DELETE",task,3,null,200);
+        assertEquals(0,get(path).get("done").asInt());
+        call(a,"POST",task+"/restore",4,null,200);
+        assertEquals(1,get(path).get("done").asInt());
+        var group=group(a);
+        promote();
+        var before=get("admin/overview");
+        String gid=group.get("id").asString();
+        String assigned=create("groups/"+gid+"/tasks",Map.of("title","组任务","assigneeId",group.get("leaderId").asString()));
+        call(a,"PUT","tasks/"+assigned+"/completion",0,Map.of("completed",true),200);
+        assertEquals(2,get(path).get("total").asInt());
+        var platform=get("admin/statistics");
+        assertEquals(before.get("total").asLong()+1,platform.get("total").asLong());
+        var overview=get("admin/overview");
+        for(String key:List.of("total","done","pending","active","rate","userCount","groupCount"))
+            assertEquals(overview.get(key),platform.get(key));
+        boolean found=false;
+        for(var g:platform.get("groups")) if(gid.equals(g.get("id").asString())) {
+            assertEquals(100,g.get("rate").asInt());
+            found=true;
+        }
+        assertTrue(found);
     }
 }

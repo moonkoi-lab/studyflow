@@ -58,6 +58,12 @@ public class ApiExceptionHandler {
         return failure(503, "DATABASE_UNAVAILABLE", "数据库暂不可用", error);
     }
 
+    /** 页面刷新可能中断头像下载。响应流已不可用，再写 JSON 会触发二次转换异常。 */
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    void disconnected() {
+        LOG.debug("客户端响应流已关闭，停止写入");
+    }
+
     /** 保留框架提供的路由、请求方法等状态码，其他未知异常统一返回 500。 */
     @ExceptionHandler
     ResponseEntity<ApiResponse<Void>> unexpected(Exception error) {

@@ -304,3 +304,16 @@ macOS、Node 22.20.0，CHOKIDAR_USEPOLLING=true pnpm dev --host 127.0.0.1，临�
 - TaskIT.collaboration 使用两名随机学习者和两个组，验证创建、角色互换、无效码、并发加入仅一次成功、候选人、批量失败回滚、跨组隔离、普通成员管理被拒、禁止向非成员分配、未完成禁止移除、成员版本缺失及过期、移除和重新加入。验证单人分配、手动进度、切换子项、完成恢复、历史、个人与组评论隔离、只读及停用组限制。仅清理本轮创建的测试数据。
 - web 下 pnpm typecheck、改动文件 pnpm exec eslint、pnpm build 通过。Playwright Chrome 1440 × 784，两个独立上下文注册登录，组长建组、成员凭码加入、分配当天带子项任务、成员从分配给我完成子项并留言、刷新后查看任务和日历，组长刷新后验证 100% 和只读评论，移除后通过搜索添加原成员，个人任务评论刷新后仍存在。首轮发现已分配任务误显示未分类，修正并复测组名。
 - 截图：[分配给我](ui/group-integration/assigned.png)、[成员反馈](ui/group-integration/feedback.png)、[日历](ui/group-integration/calendar.png)、[组长只读](ui/group-integration/readonly.png)、[重新添加成员](ui/group-integration/members.png)。测试未覆盖所有并发排列、生产环境或像素级设计比对。
+
+## 2026-12-21 · 第 22 阶段
+
+使用 JDK 21、本机 studyflow_test、临时头像目录、随机临时账号及定向清理。服务使用 18022，Vue 经 HTTPS 8859 代理访问。未使用生产数据。
+
+- server 执行 ./mvnw clean verify 通过 7 项。另执行 ./mvnw -Dtest=TaskIT,AuthenticationIT test 通过 17 项，无跳过。最初连续创建测试账号触发 429，改为每个 TaskIT 用例独立应用上下文，保留实际限频和断言。
+- TaskIT.settings、avatarUpload 覆盖本人资料、改密、伪图片、超过 4096 像素及 5 MiB、缩放、替换和鉴权。management 覆盖分页、组合查询、自停用及自降级拦截、登录资格、组长转让、成员保留、组长访问后台被拒及类别维护。
+- notices 核对重复阅读、不同身份、编辑保留记录及下线不可读。statistics 核对空数据、清单、近 7/30 日、重做、删除恢复、用户隔离及平台汇总。另回归认证、个人任务、并发写入与协作。
+- web 执行 pnpm typecheck、pnpm build 和变更源码 pnpm exec eslint，通过。Browserslist 数据过期警告保留，未升级依赖。
+- Chrome / Playwright，1440 × 784。临时脚本实际操作资料、头像刷新与改密重登，管理端账号状态、小组与类别，发布编辑、学习者阅读刷新及下线，个人空统计与完成任务、组长访问后台跳转 403、概览与全站四项数值对照。刷新中断图片响应曾引发二次 JSON 转换，已单独处理响应流不可用异常，复测设置流程通过。
+- [个人设置](ui/integration22/settings.png) · [用户](ui/integration22/users.png) · [小组](ui/integration22/groups.png) · [类别](ui/integration22/categories.png) · [公告](ui/integration22/announcement.png) · [个人统计](ui/integration22/statistics.png) · [概览](ui/integration22/overview.png) · [全站统计](ui/integration22/platform.png)
+- 截图用于真实接口回读检查，未重新完成 Figma 逐像素对比。未做生产部署、全站压测或文件系统断电恢复测试。
+- 最终构建另跑双账号协作浏览器回归，创建与加入、分配、进度、评论、日历、移除与重新加入、个人任务评论通过。

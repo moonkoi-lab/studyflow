@@ -47,7 +47,7 @@ public final class AuthModels {
                           User.Role role, User.Status status, boolean enabled, int version) {
         static Profile from(User user) {
             return new Profile(Long.toString(user.id()), user.username(), user.nickname(), user.email(),
-                    user.avatarKey(), user.role(), user.enabled() ? User.Status.ENABLED : User.Status.DISABLED,
+                    user.avatarKey()==null ? null : "/api/v1/avatars/"+user.avatarKey(), user.role(), user.enabled() ? User.Status.ENABLED : User.Status.DISABLED,
                     user.enabled(), user.version());
         }
     }

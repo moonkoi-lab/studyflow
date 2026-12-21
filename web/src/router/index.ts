@@ -144,13 +144,6 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
     if (to.meta?.roles && !isOneOfArray(to.meta?.roles, user.roles)) {
       return next({ path: "/access-denied" });
     }
-    if (
-      import.meta.env.DEV &&
-      (to.name === "StudyStatistics" || to.meta.activePath === "/admin")
-    ) {
-      const { useTaskStore } = await import("@/store/modules/tasks");
-      await useTaskStore().query({ view: "all" });
-    }
     if (to.name === "StudyGroups" || to.name === "Welcome") {
       const { useTaskStore } = await import("@/store/modules/tasks");
       const tasks = useTaskStore();

@@ -14,7 +14,7 @@ const detail = computed(() =>
   selected.value ? store.rows.find(a => a.id === selected.value) : store.rows[0]
 );
 watch(
-  () => user.businessId,
+  () => user.id,
   () => {
     selected.value = undefined;
   },
@@ -27,8 +27,9 @@ function unavailable() {
 watch(detail, value => {
   if (selected.value && !value) unavailable();
 });
-function view(id: string) {
-  if (store.markRead(id)) selected.value = id;
+void store.reload();
+async function view(id: string) {
+  if (await store.markRead(id)) selected.value = id;
   else unavailable();
 }
 </script>
@@ -36,7 +37,7 @@ function view(id: string) {
   <div class="announcements">
     <StudyMenu />
     <TaskBoard title="系统公告" subtitle="了解平台消息与系统更新">
-      <el-table :data="store.rows" row-key="id">
+      <el-table v-loading="store.loading" :data="store.rows" row-key="id">
         <el-table-column
           label="公告标题"
           prop="title"

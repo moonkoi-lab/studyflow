@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UserAvatar from "@/components/UserAvatar.vue";
 import { computed, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -207,9 +208,9 @@ async function copy(code: string) {
       <el-table :data="members" row-key="id">
         <el-table-column label="成员" min-width="240"
           ><template #default="{ row }"
-            ><el-avatar :size="28" :src="row.avatar">{{
+            ><UserAvatar :size="28" :src="row.avatar">{{
               row.name[0]
-            }}</el-avatar
+            }}</UserAvatar
             >{{ row.name }}</template
           ></el-table-column
         >

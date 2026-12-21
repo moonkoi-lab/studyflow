@@ -60,7 +60,7 @@ interface GroupMapper {
     void create(String name, String description, long uid, String code);
 
     @Select("""
-        SELECT CAST(u.id AS CHAR),u.username,u.nickname,u.avatar_key,u.enabled,
+        SELECT CAST(u.id AS CHAR),u.username,u.nickname,CONCAT('/api/v1/avatars/',u.avatar_key),u.enabled,
           IF(g.leader_id=u.id,'LEADER','MEMBER'),COUNT(t.id),COALESCE(SUM(t.progress=100),0)
         FROM group_member m JOIN app_user u ON u.id=m.user_id JOIN study_group g ON g.id=m.group_id
         LEFT JOIN study_task t ON t.group_id=g.id AND t.assignee_id=u.id AND t.deleted_at IS NULL
@@ -78,7 +78,7 @@ interface GroupMapper {
     @Select("SELECT COUNT(*) " + CANDIDATES)
     long candidateCount(long id,String keyword);
 
-    @Select("SELECT CAST(u.id AS CHAR),u.username,u.nickname,u.avatar_key,u.enabled,NULL,0,0 "
+    @Select("SELECT CAST(u.id AS CHAR),u.username,u.nickname,CONCAT('/api/v1/avatars/',u.avatar_key),u.enabled,NULL,0,0 "
             + CANDIDATES + " ORDER BY u.created_at DESC,u.id DESC LIMIT #{size} OFFSET #{offset}")
     List<Member> candidates(long id,String keyword,long offset,int size);
 
@@ -99,7 +99,7 @@ interface GroupMapper {
 
     @Select("""
         SELECT CAST(c.id AS CHAR),CAST(c.task_id AS CHAR),CAST(c.author_id AS CHAR),
-        u.nickname,u.avatar_key,c.body,c.created_at FROM task_comment c JOIN app_user u ON u.id=c.author_id
+        u.nickname,CONCAT('/api/v1/avatars/',u.avatar_key),c.body,c.created_at FROM task_comment c JOIN app_user u ON u.id=c.author_id
         WHERE c.task_id=#{task} AND (#{id} IS NULL OR c.id=#{id})
         ORDER BY c.created_at DESC,c.id DESC LIMIT #{size} OFFSET #{offset}
         """)

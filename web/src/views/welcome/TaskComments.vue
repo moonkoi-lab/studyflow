@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UserAvatar from "@/components/UserAvatar.vue";
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { activityTime, canToggle, type Task } from "@/store/taskModel";
@@ -20,9 +21,9 @@ function onEnter(event: KeyboardEvent) {
   <section class="comments">
     <p v-if="!task.comments.length" class="empty">暂无评论</p>
     <article v-for="(comment, i) in comments" :key="i">
-      <el-avatar :size="30" :src="comment.avatar" :alt="comment.name">{{
+      <UserAvatar :size="30" :src="comment.avatar" :alt="comment.name">{{
         comment.name.slice(0, 1)
-      }}</el-avatar>
+      }}</UserAvatar>
       <div>
         <p>{{ comment.name }} · {{ activityTime(comment.at) }}</p>
         <p>{{ comment.content }}</p>

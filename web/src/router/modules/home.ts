@@ -5,11 +5,7 @@ import {
 import { adminPages } from "../adminPages";
 const Layout = () => import("@/layout/index.vue");
 
-const placeholder = () => import("@/views/navigation-placeholder/index.vue");
-const Admin = !import.meta.env.DEV
-  ? placeholder
-  : () => import("@/views/admin/index.vue");
-
+const Admin = () => import("@/views/admin/index.vue");
 export default {
   path: "/",
   name: "Home",
@@ -28,13 +24,11 @@ export default {
         ? () => import("@/views/welcome/index.vue")
         : item.id === "groups"
           ? () => import("@/views/groups/index.vue")
-          : !import.meta.env.DEV
-            ? placeholder
-            : item.id === "statistics"
-              ? () => import("@/views/statistics/index.vue")
-              : item.id === "announcements"
-                ? () => import("@/views/announcements/index.vue")
-                : Admin,
+          : item.id === "statistics"
+            ? () => import("@/views/statistics/index.vue")
+            : item.id === "announcements"
+              ? () => import("@/views/announcements/index.vue")
+              : Admin,
       meta: {
         title: item.title,
         roles: item.roles,
@@ -56,9 +50,7 @@ export default {
     ...accountNavigationItems.map(item => ({
       path: item.path,
       name: item.name,
-      component: !import.meta.env.DEV
-        ? placeholder
-        : () => import("@/views/settings/index.vue"),
+      component: () => import("@/views/settings/index.vue"),
       meta: { title: item.title, showLink: false, primaryNavigation: true }
     }))
   ]

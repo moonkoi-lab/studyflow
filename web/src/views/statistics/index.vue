@@ -1,16 +1,52 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import dayjs from "dayjs";
 import StudyMenu from "../welcome/StudyMenu.vue";
 import TaskBoard from "../welcome/TaskBoard.vue";
 import StatisticsCards from "./StatisticsCards.vue";
 import StudyChart from "./StudyChart.vue";
-import { summarize } from "./statistics";
+import { api, reportApi } from "@/api/modules";
+import { chartData, type Personal } from "./statistics";
 import { useTaskStore } from "@/store/modules/tasks";
 const store = useTaskStore();
 const period = ref(7);
-const stats = computed(() =>
-  summarize(store.filtered("all"), store.lists, store.today, period.value)
+const loading = ref(false),
+  failed = ref(false);
+const stats = ref(
+  chartData({
+    total: 0,
+    active: 0,
+    pending: 0,
+    done: 0,
+    rate: 0,
+    trend: [],
+    lists: []
+  })
+);
+watch(
+  [period, () => store.today],
+  async ([days], _, cleanup) => {
+    let active = true;
+    cleanup(() => {
+      active = false;
+    });
+    loading.value = true;
+    try {
+      const data = await api<Personal>("statistics/me", "get", { days });
+      if (active) {
+        stats.value = chartData(data);
+        failed.value = false;
+      }
+    } catch (e) {
+      if (active) {
+        failed.value = true;
+        reportApi(e);
+      }
+    } finally {
+      if (active) loading.value = false;
+    }
+  },
+  { immediate: true }
 );
 const cards = computed(() => {
   const { total, counts, percent } = stats.value;
@@ -76,7 +112,7 @@ const distribution = computed(() => ({
 }));
 </script>
 <template>
-  <div class="statistics">
+  <div v-loading="loading" class="statistics">
     <StudyMenu /><TaskBoard title="学习统计" subtitle="掌握你的学习进度">
       <div class="period">
         <el-button
@@ -87,55 +123,58 @@ const distribution = computed(() => ({
           >最近{{ n }}天</el-button
         >
       </div>
-      <StatisticsCards :cards="cards" />
-      <div class="middle">
-        <article>
-          <h2>最近{{ period }}天完成趋势</h2>
-          <StudyChart
-            class="trend"
-            :option="trend"
-            :aria-label="
-              stats.dates
-                .map((d, i) => d + ' 完成 ' + stats.trend[i] + ' 项')
-                .join('，')
-            "
-          />
-        </article>
-        <article class="lists">
-          <h2>学习清单完成率</h2>
-          <p v-if="!stats.lists.length">暂无学习清单</p>
-          <div
-            v-for="list in stats.lists"
-            :key="list.id"
-            :title="list.title + ' ' + list.done + '/' + list.total"
-          >
-            <p>{{ list.title }}</p>
-            <el-progress :percentage="list.percent" color="#2372f7" />
-          </div>
-        </article>
-      </div>
-      <article class="distribution">
-        <div>
-          <h2>任务状态分布</h2>
-          <p>{{ stats.total }} 项学习任务</p>
-          <strong>完成率 {{ stats.percent }}%</strong>
-        </div>
-        <div>
-          <StudyChart
-            :option="distribution"
-            class="stack"
-            aria-label="任务状态分布"
-          />
-          <div class="legend">
-            <span v-for="state in stats.states" :key="state.name"
-              ><i :style="{ background: state.color }" />{{ state.name }}
-              {{ state.value }} 项（{{ state.share }}%）</span
+      <template v-if="!failed"
+        ><StatisticsCards :cards="cards" />
+        <div class="middle">
+          <article>
+            <h2>最近{{ period }}天完成趋势</h2>
+            <StudyChart
+              class="trend"
+              :option="trend"
+              :aria-label="
+                stats.dates
+                  .map((d, i) => d + ' 完成 ' + stats.trend[i] + ' 项')
+                  .join('，')
+              "
+            />
+          </article>
+          <article class="lists">
+            <h2>学习清单完成率</h2>
+            <p v-if="!stats.lists.length">暂无学习清单</p>
+            <div
+              v-for="list in stats.lists"
+              :key="list.id"
+              :title="list.title + ' ' + list.done + '/' + list.total"
             >
-          </div>
-          统计口径：未完成及最近 {{ period }} 天完成的个人任务，不含已删除任务。
+              <p>{{ list.title }}</p>
+              <el-progress :percentage="list.percent" color="#2372f7" />
+            </div>
+          </article>
         </div>
-      </article>
-    </TaskBoard>
+        <article class="distribution">
+          <div>
+            <h2>任务状态分布</h2>
+            <p>{{ stats.total }} 项学习任务</p>
+            <strong>完成率 {{ stats.percent }}%</strong>
+          </div>
+          <div>
+            <StudyChart
+              :option="distribution"
+              class="stack"
+              aria-label="任务状态分布"
+            />
+            <div class="legend">
+              <span v-for="state in stats.states" :key="state.name"
+                ><i :style="{ background: state.color }" />{{ state.name }}
+                {{ state.value }} 项（{{ state.share }}%）</span
+              >
+            </div>
+            统计口径：未完成及最近
+            {{ period }} 天完成的个人任务，不含已删除任务。
+          </div>
+        </article> </template
+      ><el-empty v-else description="统计加载失败，请刷新重试"
+    /></TaskBoard>
   </div>
 </template>
 <style scoped lang="scss">

@@ -1,37 +1,71 @@
-import { computed, ref } from "vue";
+import { ref, watch } from "vue";
 import { defineStore } from "pinia";
-import { announcements, initialReads } from "@/mocks/announcements";
 import { useUserStore } from "./user";
+import { api, allPages, reportApi } from "@/api/modules";
 
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  status: "PUBLISHED" | "WITHDRAWN";
+  publishedAt: string;
+  publisher: string;
+  read: boolean;
+  version: number;
+}
+// 仅缓存当前账号的服务端快照。GET 预览不标已读，主动查看才 PUT。
 export const useAnnouncementStore = defineStore(
   "studyflow-announcements",
   () => {
-    const user = useUserStore();
-    const reads = ref(initialReads());
-    const available = computed(() => {
-      const id = user.businessId;
-      if (!id || !user.account?.enabled) return [];
-      return announcements.value
-        .filter(
-          a =>
-            a.status === "published" &&
-            (!a.recipients || a.recipients.includes(id))
-        )
-        .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-    });
-    const rows = computed(() =>
-      available.value.map(a => ({
-        ...a,
-        read: reads.value.get(user.businessId)?.has(a.id) ?? false
-      }))
+    const user = useUserStore(),
+      rows = ref<Announcement[]>([]),
+      loading = ref(false);
+    let epoch = 0;
+    watch(
+      () => user.id,
+      () => {
+        epoch++;
+        rows.value = [];
+        loading.value = false;
+      },
+      { flush: "sync" }
     );
-    function markRead(id: string) {
-      if (!available.value.some(a => a.id === id)) return false;
-      const uid = user.businessId;
-      if (!reads.value.has(uid)) reads.value.set(uid, new Set());
-      reads.value.get(uid)!.add(id);
-      return true;
+    async function reload() {
+      const current = ++epoch;
+      loading.value = true;
+      try {
+        const data = await allPages<Announcement>("announcements");
+        if (epoch === current) rows.value = data;
+      } catch (error) {
+        if (current === epoch) {
+          rows.value = [];
+          reportApi(error);
+        }
+      } finally {
+        if (current === epoch) loading.value = false;
+      }
     }
-    return { reads, rows, markRead };
+    async function markRead(id: string) {
+      if (loading.value) return false;
+      const current = epoch;
+      loading.value = true;
+      try {
+        const item = await api<Announcement>("announcements/" + id);
+        await api("announcements/" + id + "/read", "put");
+        const row = rows.value.find(r => r.id === id);
+        if (current !== epoch || !row) return false;
+        Object.assign(row, item, { read: true });
+        return true;
+      } catch (error) {
+        if (current === epoch) {
+          reportApi(error);
+          await reload();
+        }
+        return false;
+      } finally {
+        if (current === epoch) loading.value = false;
+      }
+    }
+    return { rows, loading, reload, markRead };
   }
 );

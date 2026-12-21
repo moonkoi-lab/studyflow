@@ -24,6 +24,7 @@ async function serialize<T>(action: () => Promise<T>): Promise<T> {
 }
 export const useUserStore = defineStore("pure-user", {
   state: () => ({
+    version: 0,
     id: "",
     username: "",
     avatar: "",
@@ -31,37 +32,22 @@ export const useUserStore = defineStore("pure-user", {
     email: "",
     enabled: false,
     roles: [] as string[],
-    permissions: [] as string[],
-    profiles: Object.create(null) as Record<
-      string,
-      { name?: string; avatar?: string; email?: string }
-    >
+    permissions: [] as string[]
   }),
   getters: {
-    businessId: state =>
-      import.meta.env.DEV && state.id ? "real:" + state.id : "",
     account: state => (state.id ? { enabled: state.enabled } : null),
     canAdmin: state => state.enabled && state.roles.includes("admin"),
     profile(): { name: string; avatar: string; email: string } {
-      const changes = this.profiles[this.businessId];
       return {
-        name: changes?.name ?? (this.nickname || this.username),
-        avatar: changes?.avatar ?? this.avatar,
-        email: changes?.email ?? this.email
+        name: this.nickname || this.username,
+        avatar: this.avatar,
+        email: this.email
       };
     },
     roleLabel: state =>
       state.roles.includes("admin") ? "系统管理员" : "普通学习者"
   },
   actions: {
-    updateProfile(
-      id: string,
-      change: { name: string; email: string } | { avatar: string }
-    ) {
-      if (!this.enabled || !id || id !== this.businessId) return false;
-      this.profiles[id] = { ...this.profiles[id], ...change };
-      return true;
-    },
     async applyProfile(data: Profile) {
       if (
         !data.id ||
@@ -70,25 +56,12 @@ export const useUserStore = defineStore("pure-user", {
       )
         throw new Error("无效账号");
       const role = data.role === "ADMIN" ? "admin" : "common";
-      if (import.meta.env.DEV) {
-        // 业务模块尚未联调，仅在内存成员目录投影显示信息，不参与认证。
-        const { people } = await import("@/mocks/groups");
-        const id = "real:" + data.id;
-        if (!people.some(p => p.id === id))
-          people.push({
-            id,
-            name: data.nickname || data.username,
-            avatar: data.avatar || "",
-            role: data.role,
-            enabled: true,
-            joined: ""
-          });
-      }
       if (this.roles[0] !== role) {
         this.permissions = [];
         this.roles = [role];
       }
       this.$patch({
+        version: data.version,
         id: data.id,
         username: data.username,
         nickname: data.nickname,
@@ -98,8 +71,14 @@ export const useUserStore = defineStore("pure-user", {
       });
     },
     async accept(data: Session) {
-      await this.applyProfile(data);
+      // 写入用户 ID 会同步触发任务加载，必须先准备好请求令牌。
       setToken(data);
+      try {
+        await this.applyProfile(data);
+      } catch (error) {
+        removeToken();
+        throw error;
+      }
       this.permissions = data.permissions;
     },
     async loginByUsername(input: { username: string; password: string }) {
@@ -117,6 +96,7 @@ export const useUserStore = defineStore("pure-user", {
       generation = null;
       removeToken();
       this.$patch({
+        version: 0,
         id: "",
         username: "",
         nickname: "",

@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   application:
     name: studyflow-server
   profiles:
@@ -30,5 +34,6 @@ logging:
     cn.studyflow: INFO
 
 studyflow:
+  avatar-dir: ${STUDYFLOW_AVATAR_DIR:${user.home}/.studyflow/avatars}
   jwt:
     key: ${STUDYFLOW_JWT_KEY:file:./.keys/access.pem}

@@ -13,14 +13,11 @@ import {
   type Category
 } from "@/api/tasks";
 import { createTaskMenu } from "../taskMenu";
-import { groupAccess } from "../groupAccess";
 import { computed, readonly, ref, watch, onScopeDispose } from "vue";
 import { defineStore } from "pinia";
 import { useEventListener } from "@vueuse/core";
 import dayjs from "dayjs";
 import { useUserStore } from "./user";
-import type { MaintenanceDraft } from "../groupAccess";
-import { createCategories } from "@/mocks/tasks";
 import type { TaskMenuItem, CollectionKind } from "@/components/TaskMenu/types";
 import {
   actionsFor,
@@ -29,7 +26,6 @@ import {
   canToggle,
   matches,
   progress,
-  taskStatus,
   type Task,
   type TaskDraft,
   type TaskAction
@@ -60,7 +56,6 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
 
   const snapshot = ref({ tasks: [] as Task[], menu: createTaskMenu() });
   const catalog = ref<Category[]>([]);
-  const mockCatalog = ref(import.meta.env.DEV ? createCategories() : []);
   const collapsed = ref(false),
     selectedId = ref<string>();
   const loading = ref(false),
@@ -191,7 +186,6 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
   watch(today, () => {
     if (user.id) void reload();
   });
-  const access = groupAccess(() => user.businessId, today.value);
   const tasks = computed(() =>
     user.account?.enabled ? snapshot.value.tasks : []
   );
@@ -436,12 +430,7 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
       ? ""
       : "操作未完成，请检查后重试";
   }
-  const platformRows = computed(() =>
-    user.canAdmin ? access.platform.value.tasks.filter(t => !t.trashed) : []
-  );
   return {
-    managedGroups: access.api.managedGroups,
-    maintainGroup: access.api.maintainGroup,
     groups,
     groupAccessStatus(id: string, manage: boolean) {
       const g = groups.value.find(g => g.id === id);
@@ -468,54 +457,6 @@ export const useTaskStore = defineStore("studyflow-tasks", () => {
         steps
       });
     },
-    managedCategories: computed(() =>
-      user.canAdmin
-        ? mockCatalog.value.map(c => ({
-            ...c,
-            name: c.title,
-            leader: "",
-            count: platformRows.value.filter(t => t.categoryId === c.id).length
-          }))
-        : []
-    ),
-    maintainCategory({ id, name, description, enabled }: MaintenanceDraft) {
-      const title = name.trim();
-      if (
-        !user.canAdmin ||
-        !title ||
-        typeof enabled !== "boolean" ||
-        mockCatalog.value.some(
-          c => c.id !== id && c.title.toLowerCase() === title.toLowerCase()
-        )
-      )
-        return false;
-      const fields = { title, description: description.trim(), enabled };
-      if (!id) mockCatalog.value.push({ id: crypto.randomUUID(), ...fields });
-      else {
-        const c = mockCatalog.value.find(c => c.id === id);
-        if (!c) return false;
-        Object.assign(c, fields);
-      }
-      return true;
-    },
-    leadsGroup: (id: string) =>
-      user.canAdmin && access.platform.value.leaders.has(id),
-    platformTotals: computed(() => {
-      if (!user.canAdmin) return;
-      const rows = platformRows.value;
-      const counts = { 已完成: 0, 进行中: 0, 未开始: 0 };
-      for (const task of rows) counts[taskStatus(task)]++;
-      const groupTotals = access.api.managedGroups.value
-        .filter(g => g.enabled)
-        .map(({ id, name, count, done }) => ({ id, name, total: count, done }));
-      return {
-        counts,
-        groupTotals,
-        groups: groupTotals.length,
-        total: rows.length,
-        done: counts.已完成
-      };
-    }),
     taskAccess(id: string) {
       if (tasks.value.some(t => t.id === id && !t.trashed)) return "allowed";
       return "missing";

@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useTaskStore } from "@/store/modules/tasks";
+
 import TaskBoard from "../welcome/TaskBoard.vue";
 import StatisticsCards from "../statistics/StatisticsCards.vue";
-import { rate } from "../statistics/statistics";
-const props = defineProps<{ users: number }>();
-const store = useTaskStore();
+import { rate, countsOf, type Platform } from "../statistics/statistics";
+const props = defineProps<{ totals?: Platform }>();
+
 const report = computed(() => {
-  const totals = store.platformTotals;
+  const totals = props.totals;
   if (!totals) return;
-  const { total, done, groups, counts, groupTotals } = totals;
+  const { total, done, groupCount: groups, groups: groupTotals } = totals;
+  const counts = countsOf(totals);
   return {
     cards: [
-      ["用户数量", props.users, "全部用户"],
+      ["用户数量", totals.userCount, "全部用户"],
       ["任务数量", total, "所有任务"],
       ["小组数量", groups, "有效小组"],
-      ["完成率", rate(done, total) + "%", done + " / " + total]
+      ["完成率", totals.rate + "%", done + " / " + total]
     ],
     sections: [
       {
@@ -28,7 +29,7 @@ const report = computed(() => {
       },
       {
         title: "小组任务完成率",
-        rows: groupTotals.map(g => ({ ...g, percent: rate(g.done, g.total) }))
+        rows: groupTotals.map(g => ({ ...g, percent: g.rate }))
       }
     ]
   };

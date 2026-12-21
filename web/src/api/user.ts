@@ -1,6 +1,7 @@
 import { http } from "@/utils/http";
 
 export interface Profile {
+  version: number;
   id: string;
   username: string;
   nickname: string;

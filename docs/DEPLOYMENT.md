@@ -66,3 +66,7 @@ java -jar target/studyflow-server-0.0.1-SNAPSHOT.jar --spring.profiles.active=lo
 ```
 
 LocalAdminBootstrap 只在两个配置同时激活时执行，先校验再插入 ADMIN，用户名已存在则失败，不提升同名账号。成功后停止进程、从私有文件移除三个引导值并按常规方式重启。不要把密码放进命令行。此次未执行长期管理员初始化。
+
+## 头像文件
+
+STUDYFLOW_AVATAR_DIR 默认指向运行账号的 ~/.studyflow/avatars。使用仓库和静态站点之外的持久目录，仅应用账号可读写，挂载时禁用执行，禁止静态代理直接暴露。备份与恢复时配套保存 app_user.avatar_key 和文件。单文件最多 5 MiB，multipart 请求上限 6 MiB。进程异常退出后可对照数据库核查孤立文件，确认无引用再处理。

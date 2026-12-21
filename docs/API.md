@@ -1,13 +1,17 @@
 # API 现状与接口设计
 
-认证以文末第十九阶段实测契约为准。其余模块按 PLANS 在各自阶段确认并联调。开发环境的 /get-async-routes 只提供模板路由，不提供登录身份。
+认证以文末第十九阶段实测契约为准。任务、小组和管理等业务按第 20 至 22 阶段契约联调。开发环境的 /get-async-routes 只提供模板路由，不提供登录身份。
 
-## 正式契约待确认项
+## 第 22 阶段联调补充
+
+下文管理、公告、统计及资料路径已接入 /api/v1。资料、密码、头像和管理对象更新传 If-Match。头像字段 file 用 FormData 提交。公告仅在发布状态可编辑，保留阅读记录及原发布时间，概览取近期五条。
+
+## 设计阶段核对清单（历史，以各模块落地记录为准）
 
 | 领域          | 必须确认的内容                                                                                     | 关联需求       |
 | ------------- | -------------------------------------------------------------------------------------------------- | -------------- |
 | 通用规范      | 路径及版本策略、方法、字段命名/类型、必填/空值、分页/排序/筛选、响应结构、HTTP 与业务码、时间/时区 | F-01–F-15      |
-| 认证扩展 | 邮箱登录未启用，资料更新和修改密码另行确认 | F-01/N-01 |
+| 认证扩展 | 邮箱登录未启用，资料和密码见第 22 阶段 | F-01/N-01 |
 | 个人任务扩展 | 已实现部分见第二十阶段，跨组授权及评论留待后续                                     | F-02–F-06/N-02 |
 | 小组/评论     | 小组成员、加入退出、分配/反馈、评论读写、只读范围、数据归属                                        | F-07–F-09/N-01 |
 | 管理          | 用户/小组/系统类别/公告的维护边界、发布可见范围、受引用数据的删除行为                              | F-11–F-14      |
@@ -45,8 +49,9 @@
 | POST /logout | 当前会话及防跨站令牌 | 撤销会话并清 Cookie |
 | GET /me | 无 | Profile |
 | PATCH /me | nickname?, email? | Profile |
+| GET /avatars/{key} | 登录后按 Profile 中的头像路径请求 | PNG 二进制，不能直接以匿名 img 请求 |
 | PUT /me/avatar | multipart 的 file，JPG/PNG | Profile，返回新头像地址 |
-| PUT /me/password | currentPassword, newPassword | 撤销全部会话，重新登录 |
+| PUT /me/password | currentPassword, newPassword, confirmPassword | 撤销全部会话，重新登录 |
 
 Profile 为 id、username、nickname、email、avatar、role、version。Session 包含 Profile、roles、permissions、accessToken、expires，资料字段平铺。适配层将 ADMIN 映射到 admin，LEARNER 到 common。组长按组查询。权限字符串沿用现有前端配置，不能作为服务端授权凭据。刷新令牌拟移入 HttpOnly Cookie，需调整 web/src/api/user.ts、utils/auth.ts、utils/http 与 Store 的 refreshToken 必填假设。
 
@@ -180,7 +185,7 @@ view 可取 all、today、tomorrow、week、assigned、inbox、completed、trash
 2. 浏览器同源访问 /api/v1。每次认证 POST 前 GET /csrf，携带返回的请求头。登录、注册和刷新不带 Bearer。JWT 只存运行期内存，expires 用 Date.parse 解析。localStorage 只为认证保存随机会话标记，不能凭此登录。刷新依赖 HttpOnly Cookie。
 3. 重载有标记时先轮换，再通过 GET /me 复核本人及平台角色。路由守卫按 ADMIN、LEARNER 映射 admin、common。并发刷新共用 Promise，支持 Web Locks 的浏览器还会串行执行跨标签页的登录、刷新与退出。其他标签页收到标记变化后重载。
 4. 受保护请求过期先刷新，401 最多重放一次，刷新被拒绝回登录。无权访问管理页面转 /access-denied。认证表单错误在原页反馈，退出需调用服务端，网络异常提示重试。后端不可用时禁止模拟认证成功。
-5. 未联调模块开发期使用 real: 加用户字符串 ID 作为 Mock 关联键。后台演示用户、设置页模拟改密均不影响真实账号。生产构建禁用模拟路由服务，尚未接入的业务展示占位，后续逐模块替换。
+5. 第 22 阶段后个人设置、公告、统计、后台管理使用真实接口。开发路由与历史样例不提供账号和业务数据。
 
 ## 第二十阶段 · 已联调的个人任务接口
 

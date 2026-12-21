@@ -4,56 +4,69 @@ import { ElMessage, ElMessageBox, type FormInstance } from "element-plus";
 import Plus from "~icons/lucide/plus";
 import TaskBoard from "../welcome/TaskBoard.vue";
 import TaskDialog from "../welcome/TaskDialog.vue";
-import { useAdmin } from "@/store/admin";
+import type { MaintenanceDraft, MaintenanceRow, Account } from "@/store/admin";
+import { allPages, api, reportApi, usePage } from "@/api/modules";
+import { useUserStore } from "@/store/modules/user";
 import { useTaskStore } from "@/store/modules/tasks";
-import type { MaintenanceDraft } from "@/store/groupAccess";
+
 const props = defineProps<{ group: boolean }>();
 const store = useTaskStore();
-const { accounts, allowed } = useAdmin();
+const user = useUserStore();
+const allowed = () => user.canAdmin;
+const accounts = ref<Account[]>([]);
 const keyword = ref(""),
   query = ref(""),
-  page = ref(1),
   size = 5;
 const draft = ref<MaintenanceDraft>(),
   form = ref<FormInstance>(),
   viewId = ref("");
-const detail = computed(() =>
-  store.managedGroups.find(g => g.id === viewId.value)
-);
+const path = () => (props.group ? "admin/groups" : "admin/categories");
+const {
+  page,
+  total,
+  rows: matches,
+  loading,
+  reload
+} = usePage<MaintenanceRow>(path, () => ({ keyword: query.value }), size);
+const detail = computed(() => matches.value.find(g => g.id === viewId.value));
 const current = computed(() =>
-  store.managedGroups.find(g => g.id === draft.value?.id)
+  matches.value.find(g => g.id === draft.value?.id)
 );
 const candidates = computed(() =>
   accounts.value.filter(
     a =>
       a.enabled &&
-      (!current.value || current.value.members.some(m => m.id === a.username))
-  )
-);
-const matches = computed(() =>
-  (props.group ? store.managedGroups : store.managedCategories).filter(r =>
-    r.name.toLowerCase().includes(query.value)
+      (!current.value || current.value.members.some(m => m.id === a.id))
   )
 );
 function search() {
   page.value = 1;
   query.value = keyword.value.trim().toLowerCase();
 }
-function edit(row?: MaintenanceDraft) {
+async function edit(row?: MaintenanceRow) {
   if (!allowed()) return;
+  if (props.group) {
+    try {
+      accounts.value = await allPages<Account>("admin/users");
+    } catch (e) {
+      reportApi(e);
+      return;
+    }
+  }
   draft.value = row
     ? {
         id: row.id,
         name: row.name,
-        leader: row.leader,
-        description: row.description,
+        leader: row.leaderId,
+        version: row.version,
+        description: row.description ?? "",
         enabled: row.enabled
       }
     : { id: "", name: "", leader: "", description: "", enabled: true };
 }
 async function save(input: MaintenanceDraft) {
   if (!allowed()) return false;
-  const old = store.managedCategories.find(c => c.id === input.id);
+  const old = matches.value.find(c => c.id === input.id);
   if (!props.group && old?.enabled && !input.enabled) {
     if (
       !(await ElMessageBox.confirm(
@@ -65,15 +78,27 @@ async function save(input: MaintenanceDraft) {
       return false;
   }
   if (!allowed()) return false;
-  const ok = props.group
-    ? store.maintainGroup(input)
-    : store.maintainCategory(input);
-  if (!ok)
-    ElMessage.error(
-      props.group ? "请选择有效组长并检查小组信息" : "类别名称已存在或无效"
+  try {
+    await api(
+      path() + (input.id ? "/" + input.id : ""),
+      input.id ? "patch" : "post",
+      {
+        name: input.name,
+        description: input.description,
+        enabled: input.enabled,
+        ...(props.group ? { leaderId: input.leader } : {})
+      },
+      input.version
     );
-  else ElMessage.success("保存成功");
-  return ok;
+    if (!input.id) page.value = 1;
+    await reload();
+    if (!props.group) await store.reload();
+    ElMessage.success("保存成功");
+    return true;
+  } catch (e) {
+    reportApi(e);
+    return false;
+  }
 }
 async function submit() {
   if (!(await form.value?.validate().catch(() => false)) || !draft.value)
@@ -84,12 +109,6 @@ async function submit() {
     keyword.value = "";
     search();
   }
-  if (!input.id) page.value = Math.ceil(matches.value.length / size);
-  else
-    page.value = Math.min(
-      page.value,
-      Math.ceil(matches.value.length / size) || 1
-    );
   return true;
 }
 </script>
@@ -111,7 +130,8 @@ async function submit() {
       >
     </el-form>
     <el-table
-      :data="matches.slice((page - 1) * size, page * size)"
+      v-loading="loading"
+      :data="matches"
       row-key="id"
       :empty-text="query ? '暂无匹配结果' : group ? '暂无小组' : '暂无类别'"
     >
@@ -167,7 +187,7 @@ async function submit() {
       v-model:current-page="page"
       hide-on-single-page
       small
-      :total="matches.length"
+      :total="total"
       :page-size="size"
       layout="total,prev,pager,next"
     />
@@ -214,18 +234,18 @@ async function submit() {
           >
             <el-option
               v-if="
-                current && !candidates.some(a => a.username === current?.leader)
+                current && !candidates.some(a => a.id === current?.leaderId)
               "
               disabled
               :label="current.leaderName"
-              :value="current.leader"
+              :value="current.leaderId"
             />
             <el-option
               v-for="a in candidates"
               :key="a.username"
-              :value="a.username"
-              :label="a.name"
-              >{{ a.name }}（{{ a.username }}）</el-option
+              :value="a.id"
+              :label="a.nickname"
+              >{{ a.nickname }}（{{ a.username }}）</el-option
             >
           </el-select></el-form-item
         >

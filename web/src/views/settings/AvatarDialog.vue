@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import UserAvatar from "@/components/UserAvatar.vue";
+import { api, reportApi } from "@/api/modules";
+import type { Profile } from "@/api/user";
 import { ref, onBeforeUnmount } from "vue";
 import { ElMessage, type UploadFile, type UploadInstance } from "element-plus";
 import Plus from "~icons/lucide/image-plus";
@@ -6,16 +9,18 @@ import TaskDialog from "../welcome/TaskDialog.vue";
 import { useUserStore } from "@/store/modules/user";
 const emit = defineEmits<{ close: [] }>();
 const user = useUserStore(),
-  id = user.businessId;
+  id = user.id;
 const preview = ref(""),
   name = ref(""),
   loading = ref(false),
   upload = ref<UploadInstance>();
+let selected: File | undefined;
 let seq = 0;
 onBeforeUnmount(() => {
   seq++;
 });
 async function select(file: UploadFile) {
+  selected = undefined;
   const current = ++seq;
   upload.value?.clearFiles();
   preview.value = name.value = "";
@@ -24,6 +29,7 @@ async function select(file: UploadFile) {
     const raw = file.raw;
     if (
       !raw ||
+      raw.size > 5242880 ||
       !/^image\/(png|jpeg)$/.test(raw.type) ||
       !/[.](png|jpe?g)$/i.test(raw.name)
     )
@@ -43,19 +49,31 @@ async function select(file: UploadFile) {
     const img = new Image();
     img.src = src;
     await img.decode();
+    if (Math.max(img.width, img.height) > 4096) throw Error();
     if (current === seq) {
+      selected = raw;
       preview.value = src;
       name.value = raw.name;
     }
   } catch {
-    if (current === seq) ElMessage.error("请选择有效的 JPG 或 PNG 图片");
+    if (current === seq)
+      ElMessage.error("请选择 5 MiB 以内且单边不超过 4096 像素的 JPG 或 PNG");
   } finally {
     if (current === seq) loading.value = false;
   }
 }
 async function save() {
-  if (!preview.value || !user.updateProfile(id, { avatar: preview.value }))
+  if (!selected || user.id !== id) return false;
+  const body = new FormData();
+  body.append("file", selected);
+  try {
+    await user.applyProfile(
+      await api<Profile>("me/avatar", "put", body, user.version)
+    );
+  } catch (error) {
+    reportApi(error);
     return false;
+  }
   ElMessage.success("头像已更新");
   return true;
 }
@@ -85,7 +103,12 @@ async function save() {
         }}</el-button>
       </el-upload>
       <div>
-        <el-avatar :size="96" :src="preview || user.profile.avatar" />
+        <el-avatar v-if="preview" :size="96" :src="preview" /><UserAvatar
+          v-else
+          :size="96"
+          :src="user.profile.avatar"
+          >{{ user.profile.name[0] }}</UserAvatar
+        >
         <p>{{ preview ? "新头像预览" : "当前头像" }}</p>
       </div>
     </div>

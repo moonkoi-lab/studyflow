@@ -1,39 +1,55 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { ref } from "vue";
 import dayjs from "dayjs";
 import Plus from "~icons/lucide/plus";
 import TaskBoard from "../welcome/TaskBoard.vue";
-import { useAdmin } from "@/store/admin";
-import type { Announcement } from "@/mocks/announcements";
+import { api, reportApi, usePage } from "@/api/modules";
+import { ElMessage, ElMessageBox } from "element-plus";
+import type { Announcement } from "@/store/modules/announcements";
 import NoticeDialog from "./NoticeDialog.vue";
-const { recent, withdraw } = useAdmin();
+
 const keyword = ref(""),
-  query = ref(""),
-  page = ref(1);
+  query = ref("");
 const editor = ref<Announcement | null>();
 const size = 5;
 function search() {
   query.value = keyword.value.trim().toLowerCase();
   page.value = 1;
 }
+const { rows, total, page, loading, reload } = usePage<Announcement>(
+  () => "admin/announcements",
+  () => ({ keyword: query.value }),
+  size
+);
 function published() {
-  keyword.value = "";
-  search();
+  if (!editor.value) {
+    keyword.value = "";
+    search();
+  }
+  void reload();
 }
-const matches = computed(() =>
-  recent.value.filter(a => a.title.toLowerCase().includes(query.value))
-);
-watch(
-  matches,
-  rows =>
-    (page.value = Math.max(
-      1,
-      Math.min(page.value, Math.ceil(rows.length / size))
-    ))
-);
-const rows = computed(() =>
-  matches.value.slice((page.value - 1) * size, page.value * size)
-);
+async function withdraw(row: Announcement) {
+  if (
+    !(await ElMessageBox.confirm(
+      "下线后学习者将无法查看该公告，确认下线？",
+      "下线公告",
+      { confirmButtonText: "下线", cancelButtonText: "取消" }
+    ).catch(() => false))
+  )
+    return;
+  try {
+    await api(
+      "admin/announcements/" + row.id + "/withdraw",
+      "post",
+      undefined,
+      row.version
+    );
+    ElMessage.success("公告已下线");
+  } catch (e) {
+    reportApi(e);
+  }
+  await reload();
+}
 </script>
 <template>
   <TaskBoard title="系统公告" subtitle="发布、编辑、下线公告">
@@ -50,6 +66,7 @@ const rows = computed(() =>
       >
     </el-form>
     <el-table
+      v-loading="loading"
       row-key="id"
       :data="rows"
       :empty-text="query ? '暂无符合条件的公告' : '暂无系统公告'"
@@ -73,19 +90,25 @@ const rows = computed(() =>
       />
       <el-table-column label="发布状态" min-width="170"
         ><template #default="{ row }"
-          ><el-tag :type="row.status === 'published' ? 'primary' : 'warning'">{{
+          ><el-tag :type="row.status === 'PUBLISHED' ? 'primary' : 'warning'">{{
             row.status === "published" ? "已发布" : "已下线"
           }}</el-tag></template
         ></el-table-column
       >
       <el-table-column label="操作" min-width="208"
         ><template #default="{ row }">
-          <el-button link type="primary" @click="editor = row">编辑</el-button>
-          <template v-if="row.status === 'published'"
+          <el-button
+            link
+            type="primary"
+            :disabled="row.status !== 'PUBLISHED'"
+            @click="editor = row"
+            >编辑</el-button
+          >
+          <template v-if="row.status === 'PUBLISHED'"
             ><el-divider direction="vertical" /><el-button
               link
               type="primary"
-              @click="withdraw(row.id)"
+              @click="withdraw(row)"
               >下线</el-button
             ></template
           >
@@ -96,7 +119,7 @@ const rows = computed(() =>
       v-model:current-page="page"
       small
       hide-on-single-page
-      :total="matches.length"
+      :total="total"
       :page-size="size"
       layout="total,prev,pager,next"
     />

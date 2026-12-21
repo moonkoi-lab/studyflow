@@ -45,3 +45,5 @@
 后续实作见 [02 · 用户认证与 Spring Security](02-authentication-and-security.md)，从注册、登录和 Token 校验读到 MySQL 会话与权限测试。
 
 [03 · 个人任务、子项与事务](03-task-management.md) 追踪勾选子项、进度记录和跨页面回读。
+
+继续阅读 [04 小组协作](04-group-collaboration.md)、[05 设置与头像](05-user-settings.md)、[06 后台管理](06-admin-management.md)、[07 公告与阅读](07-announcements.md)、[08 统计](08-statistics.md)。

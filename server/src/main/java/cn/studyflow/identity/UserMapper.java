@@ -45,4 +45,16 @@ public interface UserMapper {
         """)
     void insert(@Param("name") String name, @Param("email") String email,
                 @Param("hash") String hash, @Param("role") User.Role role);
+
+    /** 仅在服务持有账号锁且版本一致时更新本人资料。 */
+    @Update("UPDATE app_user SET nickname=#{name},email=#{email},avatar_key=#{avatar},version=version+1 WHERE id=#{id}")
+    void profile(long id,String name,String email,String avatar);
+
+    /** 已编码的口令与会话撤销在同一事务提交。 */
+    @Update("UPDATE app_user SET password_hash=#{hash},version=version+1 WHERE id=#{id}")
+    void password(long id,String hash);
+
+    /** 仅提供仍被用户引用的头像。 */
+    @Select("SELECT EXISTS(SELECT 1 FROM app_user WHERE avatar_key=#{key})")
+    boolean referenced(String key);
 }

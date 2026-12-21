@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
 import { ElMessage, type FormInstance } from "element-plus";
-import { useAdmin, type ManagedUser } from "@/store/admin";
+import { saveUser, type ManagedUser } from "@/store/admin";
 import { useUserStore } from "@/store/modules/user";
 import { accountRules } from "../login/utils/accountRules";
 import TaskDialog from "../welcome/TaskDialog.vue";
 const props = defineProps<{ account?: ManagedUser }>();
-defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; saved: [] }>();
 const user = useUserStore();
-const { save } = useAdmin();
+
 const form = ref<FormInstance>();
 const draft = reactive<ManagedUser & { email: string; password: string }>({
   username: "",
@@ -22,12 +22,15 @@ const draft = reactive<ManagedUser & { email: string; password: string }>({
 async function submit() {
   if (!(await form.value?.validate().catch(() => false))) return false;
   try {
-    return await save(
+    const success = await saveUser(
       { ...draft },
+      props.account,
       props.account
         ? undefined
         : { email: draft.email, password: draft.password }
     );
+    if (success) emit("saved");
+    return success;
   } catch {
     ElMessage.error("保存失败，请重试");
     return false;
