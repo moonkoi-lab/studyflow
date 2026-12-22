@@ -518,19 +518,9 @@ h3 {
   vertical-align: middle;
 }
 
-.el-progress {
-  width: 100%;
-}
-
-.el-table .el-progress {
-  width: 150px;
-}
-
 :deep(.el-progress__text) {
-  min-width: 34px;
   font-size: 12px !important;
   color: #2372f7;
-  text-align: right;
 }
 
 :deep(.el-progress-bar__inner) {

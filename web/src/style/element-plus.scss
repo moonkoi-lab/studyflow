@@ -3,6 +3,17 @@
   border-radius: 9px;
 }
 
+/* 线性进度条占满内容区，右侧数字对齐。隐藏文字时由组件释放整列。 */
+.el-progress--line {
+  width: 100%;
+
+  .el-progress__text {
+    min-width: 36px;
+    margin-left: 8px;
+    text-align: right;
+  }
+}
+
 .el-form-item__label {
   font-weight: 700;
 }

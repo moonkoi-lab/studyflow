@@ -68,8 +68,6 @@ defineExpose({ openProgress });
 
   .el-progress {
     --el-fill-color-light: #e9edf5;
-
-    width: min(396px, 100%);
   }
 
   p {

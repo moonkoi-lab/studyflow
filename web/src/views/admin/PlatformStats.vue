@@ -89,19 +89,15 @@ p {
 .el-progress {
   --el-fill-color-light: #e7ebf5;
 
-  max-width: 520px;
   margin-top: 27px;
   line-height: 18px;
 }
 
 .panels > section:last-child .el-progress {
-  max-width: 410px;
   margin-top: 23px;
 }
 
 :deep(.el-progress__text) {
-  min-width: 52px;
-  margin-left: 8px;
   font-size: 12px !important;
   font-weight: 700;
   color: #2372f7;

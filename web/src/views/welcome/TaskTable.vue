@@ -74,18 +74,9 @@ const store = useTaskStore();
 
   :deep(.el-progress) {
     --el-fill-color-light: #e8ecf6;
-
-    width: min(157px, 100%);
-  }
-
-  :deep(.el-progress-bar) {
-    flex: 1;
-    max-width: 105px;
   }
 
   :deep(.el-progress__text) {
-    min-width: 44px;
-    margin-left: 8px;
     font-size: 12px !important;
     font-weight: 700;
     color: #2372f7;

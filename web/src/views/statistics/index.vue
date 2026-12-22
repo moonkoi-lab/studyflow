@@ -265,8 +265,6 @@ h2 {
   }
 
   :deep(.el-progress__text) {
-    min-width: 46px;
-    margin-left: 8px;
     font-size: 12px !important;
     font-weight: 700;
     color: #2372f7;
