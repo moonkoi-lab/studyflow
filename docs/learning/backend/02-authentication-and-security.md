@@ -14,7 +14,7 @@ UserService.register 调用 PasswordEncoder.encode，随后固定传 User.Role.L
 
 1. 客户端 GET /api/v1/csrf，保存响应 Cookie，按返回的 headerName 携带 token。
 2. POST /api/v1/login 进入 UserController.login。LoginLimiter 在密码验证之前按来源 IP 限制请求，当前每个自然分钟最多 20 次，成功登录也计数。
-3. UserService.authenticate 查询用户名，使用 matches 检查口令。查不到用户仍使用临时编码值执行一次比对。账号停用、凭据错误和账号不存在对外统一返回 401。
+3. UserService.authenticate 查询用户名，使用 matches 检查口令。查不到用户仍使用临时编码值执行一次比对。密码错误和账号不存在均返回 401 SESSION_INVALID。只有密码校验通过后才检查停用状态，停用时抛出 DisabledException，由 ApiExceptionHandler 返回 401 ACCOUNT_DISABLED。登录页据此提示联系管理员，避免仅凭用户名获知账号是否停用。
 4. UserService.open 在事务中再次锁定账号行并检查状态与口令编码是否变化。把昂贵的密码比对放在事务外，能缩短锁占用时间。
 5. 生成随机刷新凭据，写入 auth_session 的是摘要、用户 ID 和绝对截止时间。按唯一摘要读回会话 ID，再签发访问 JWT。会话写入和令牌签发在同一事务，签发异常时不保留孤立的新会话。
 6. 控制器把安全资料和访问令牌放入响应，把刷新凭据单独放入 HttpOnly Cookie。Grant 仅在 Java 内部传递，不能直接返回给客户端。

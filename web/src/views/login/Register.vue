@@ -55,9 +55,15 @@ async function submit() {
     <header class="login-header">
       <Brand />
       <div class="register-entry">
-        已有账号？<el-button :disabled="busy" @click="router.push('/login')"
-          >登录</el-button
+        <span>已有账号？</span>
+        <el-button
+          class="register-button"
+          type="primary"
+          :disabled="busy"
+          @click="router.push('/login')"
         >
+          登录
+        </el-button>
       </div>
     </header>
     <main class="login-main">
@@ -120,25 +126,10 @@ async function submit() {
 
   background: #f5f5f5;
 
-  .login-header {
-    padding-right: 6.5%;
-  }
-
-  .register-entry {
-    margin: 0;
-    color: #8491a3;
-  }
-
-  .el-button {
+  .login-submit {
     height: 40px;
     font-size: 12px;
     font-weight: 700;
-    border-radius: 4px;
-  }
-
-  .register-entry .el-button {
-    width: 80px;
-    color: #2372f7;
   }
 
   .login-main {
@@ -170,7 +161,7 @@ async function submit() {
   }
 
   .login-form :deep(.el-form-item) {
-    margin-bottom: 14px;
+    margin-bottom: 24px;
   }
 
   .login-form :deep(.el-input__wrapper) {

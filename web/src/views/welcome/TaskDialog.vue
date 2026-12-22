@@ -210,12 +210,12 @@ async function confirm() {
       height: 36px;
       font-size: 12px;
       font-weight: 700;
-      border-radius: 4px;
     }
 
     .el-button:first-child {
       width: 84px;
       color: #2372f7;
+      border-radius: 4px;
     }
   }
 }

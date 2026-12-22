@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -34,7 +35,13 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_INPUT", "请求格式错误", Map.of()));
     }
 
-    /** 统一处理口令错误、停用与无效刷新信息，禁止泄露具体账号状态。 */
+    /** 仅登录口令验证通过后提示停用，不返回用户信息或令牌。 */
+    @ExceptionHandler
+    ResponseEntity<ApiResponse<Void>> disabled(DisabledException error) {
+        return failure(401, "ACCOUNT_DISABLED", "账号已停用，请联系管理员", error);
+    }
+
+    /** 其他凭据错误和无效会话不暴露账号状态。 */
     @ExceptionHandler
     ResponseEntity<ApiResponse<Void>> authentication(AuthenticationException error) {
         return failure(401, "SESSION_INVALID", "认证失败，请重新登录", error);

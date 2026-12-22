@@ -76,6 +76,7 @@ function handleAccount(command: string) {
                 ><Settings />个人设置</el-dropdown-item
               >
               <el-dropdown-item
+                divided
                 command="logout"
                 class="studyflow-account__logout"
               >
@@ -358,7 +359,11 @@ function handleAccount(command: string) {
       svg * {
         stroke-width: 1.75;
       }
-      // border-top: 1px solid #e6eaf2;
+    }
+
+    .el-dropdown-menu__item--divided {
+      margin: 0;
+      border-top: 1px solid #eaecf1;
     }
 
     .el-dropdown-menu__item {
@@ -370,10 +375,7 @@ function handleAccount(command: string) {
     }
 
     .studyflow-account__logout {
-      height: 44px;
-      padding-top: 16px;
       color: #f56c6c;
-      border-top: 1px solid #eaecf1;
     }
   }
 }

@@ -37,7 +37,14 @@ const onLogin = async () => {
     await router.push(getTopMenu(true).path);
     if (useUserStoreHook().id) ElMessage.success("登录成功");
   } catch (error) {
-    const status = isAxiosError(error) ? error.response?.status : 0;
+    const response = isAxiosError<{ code?: string }>(error)
+      ? error.response
+      : undefined;
+    const status = response?.status;
+    if (status === 401 && response.data?.code === "ACCOUNT_DISABLED") {
+      ElMessage.error("账号已停用，请联系管理员");
+      return;
+    }
     ElMessage.error(
       status === 401
         ? "登录失败，请检查账号和密码"

@@ -38,7 +38,7 @@ public class UserController {
         return ApiResponse.ok(users.register(input));
     }
 
-    /** 登录失败原因统一处理，避免泄露用户名是否存在。 */
+    /** 密码正确后才区分账号停用，其他凭据错误使用统一提示。 */
     @PostMapping("/login")
     ResponseEntity<?> login(@Valid @RequestBody Login input, HttpServletRequest request) {
         if (!limiter.acquire(request.getRemoteAddr())) {

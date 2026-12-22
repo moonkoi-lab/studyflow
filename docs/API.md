@@ -177,7 +177,7 @@ view 可取 all、today、tomorrow、week、assigned、inbox、completed、trash
 }
 ```
 
-错误包括 400 INVALID_INPUT、401 SESSION_INVALID、403 FORBIDDEN（含 CSRF 失败）、409 DUPLICATE、429 RATE_LIMITED。管理员 role=ADMIN、roles=["admin"]、permissions=["*:*:*"]。这些界面标志不能替代后台角色检查。没有上线任何管理员探测路由。
+错误包括 400 INVALID_INPUT、401 ACCOUNT_DISABLED（仅登录密码正确且账号已停用）、401 SESSION_INVALID、403 FORBIDDEN（含 CSRF 失败）、409 DUPLICATE、429 RATE_LIMITED。管理员 role=ADMIN、roles=["admin"]、permissions=["*:*:*"]。这些界面标志不能替代后台角色检查。没有上线任何管理员探测路由。
 
 ### Vue 接入与模块边界
 

@@ -155,7 +155,13 @@ class AuthenticationIT {
         db.update("UPDATE app_user SET enabled=0 WHERE username=?", name);
         request("me",null,token(first),null,401);
         var disabled = login(401);
-        for (var response : List.of(wrong,disabled)) {
+        var result = json.readTree(disabled.body());
+        assertEquals("ACCOUNT_DISABLED", result.get("code").asString());
+        assertEquals("账号已停用，请联系管理员", result.get("message").asString());
+        assertFalse(disabled.body().contains("accessToken"));
+        var disabledWrong = request("login", Map.of("username", name, "password", UUID.randomUUID().toString()), null, null, 401);
+        for (var response : List.of(wrong, disabledWrong)) {
+            assertEquals(json.readTree(missing.body()).get("code"), json.readTree(response.body()).get("code"));
             assertEquals(json.readTree(missing.body()).get("message"),json.readTree(response.body()).get("message"));
         }
         db.update("UPDATE app_user SET enabled=1 WHERE username=?", name);

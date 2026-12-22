@@ -8,6 +8,7 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,9 +49,11 @@ public class UserService {
     User authenticate(Login input) {
         User user = users.byName(input.username().strip());
         boolean matched = passwords.matches(input.password(), user == null ? dummyHash : user.passwordHash());
-        if (user == null || !matched || !user.enabled()) {
-            if (user != null && !user.enabled()) sessions.revokeAll(user.id());
-            throw invalid();
+        if (user == null || !matched) throw invalid();
+        // 仅在本人提供正确密码后说明停用原因，避免仅凭用户名探知账号状态。
+        if (!user.enabled()) {
+            sessions.revokeAll(user.id());
+            throw new DisabledException("账号已停用");
         }
         return user;
     }

@@ -321,3 +321,5 @@ macOS、Node 22.20.0，CHOKIDAR_USEPOLLING=true pnpm dev --host 127.0.0.1，临�
 ## 第 23 阶段 · 系统联调
 
 2026-12-22 的命令、环境、测试方式、异常、范围和截图见[系统验收报告](SYSTEM_ACCEPTANCE.md)。新增 TaskIT.categoryAndAccountContinuity，重跑时仅可连接授权的本机 studyflow_test。
+
+登录提示回归（2026-12-22）：./mvnw verify 7 项、AuthenticationIT 与 TaskIT 19 项通过。独立 studyflow_test 临时账号经 Chrome 验证，停用后错误密码仍提示检查凭据，正确密码提示联系管理员。前端 ESLint（登录页）、typecheck、build 通过。
