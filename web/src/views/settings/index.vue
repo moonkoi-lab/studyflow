@@ -311,7 +311,6 @@ small {
 }
 
 .el-input {
-  --el-input-border-radius: 4px;
   --el-disabled-bg-color: #f5f7fa;
   --el-disabled-text-color: #858c99;
 

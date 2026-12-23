@@ -27,13 +27,14 @@ const menu = (
   name,
   placement,
   roles,
-  icon: asset(id),
-  activeIcon: asset(id === "admin" ? id : `${id}-active`)
+  icon: id === "focus" ? "" : asset(id),
+  activeIcon: id === "focus" ? "" : asset(id === "admin" ? id : `${id}-active`)
 });
 
 export const primaryNavigationItems: PrimaryNavigationItem[] = [
   menu("tasks", "学习任务", "/welcome", "Welcome"),
   menu("calendar", "学习日历", "/calendar", "StudyCalendar"),
+  menu("focus", "专注", "/focus", "StudyFocus"),
   menu("groups", "小组协作", "/groups", "StudyGroups"),
   menu("admin", "管理后台", "/admin", "StudyAdmin", "main", ["admin"]),
   menu("statistics", "个人统计", "/statistics", "StudyStatistics"),

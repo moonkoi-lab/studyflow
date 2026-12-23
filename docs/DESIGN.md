@@ -172,3 +172,9 @@
 ## 第十六阶段 · 设计核对
 
 画板 34 的发布与编辑共用 520px 弹窗。编辑态保留原发布状态，提交按钮显示“保存”，正文多行时弹窗自适应增高。画板 36 为组件映射，46、58 为交接及操作规则，56、57 为组内菜单状态，写权限遵循组内关系。见[画板与截图索引](FRONTEND_ACCEPTANCE.md)。
+
+## 专注画板 61–66
+
+[待开始](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-765) · [倒计时](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-829) · [暂停](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-891) · [完成](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-953) · [累计收获](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-1018) · [开发规则](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-746)
+
+日历下方的 Lucide Clock 进入 /focus，无二级栏。基准 1440 × 784，内边距 24，标题行 40，控制区 300，间距 16。按用户后续确认，主按钮、线框按钮与表单输入控件统一使用 9px 圆角，覆盖画板原有的 4px 值。收集区高 360、圆角 12、背景 #F5F8FC、边框 #DFE7F4。原始透明玩偶位于 web/src/assets/focus/cap.png，来自 66 号画板 FocusMascot。两份 Noto Sans SC 本地子集来自 Google Fonts，沿用 [OFL 许可证](../web/src/assets/login/studyflow/OFL.txt)。随机堆叠无需与示意图逐个坐标相同。

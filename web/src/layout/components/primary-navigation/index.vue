@@ -3,6 +3,7 @@ import UserAvatar from "@/components/UserAvatar.vue";
 import { computed, ref } from "vue";
 import Settings from "~icons/lucide/settings";
 import Logout from "~icons/lucide/log-out";
+import Clock from "~icons/lucide/clock";
 import Grid3x3 from "~icons/lucide/grid-3x3";
 import type { NavigationUser, PrimaryNavigationItem } from "./navigation";
 import refreshIcon from "@/assets/navigation/refresh.svg?url";
@@ -109,9 +110,10 @@ function handleAccount(command: string) {
             @keydown.enter.prevent="emit('navigate', item.path)"
             @keydown.space.prevent="emit('navigate', item.path)"
           >
-            <Grid3x3
-              v-if="item.id === 'admin'"
-              class="studyflow-navigation__admin-icon"
+            <component
+              :is="item.id === 'focus' ? Clock : Grid3x3"
+              v-if="item.id === 'admin' || item.id === 'focus'"
+              class="studyflow-navigation__line-icon"
               :class="{ 'is-active': activePath === item.path }"
               aria-hidden="true"
             />
@@ -274,7 +276,7 @@ function handleAccount(command: string) {
     flex-shrink: 0;
   }
 
-  &__admin-icon {
+  &__line-icon {
     flex-shrink: 0;
     width: 18px;
     height: 18px;

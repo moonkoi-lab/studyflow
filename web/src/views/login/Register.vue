@@ -165,7 +165,6 @@ async function submit() {
   }
 
   .login-form :deep(.el-input__wrapper) {
-    border-radius: 4px;
     box-shadow: inset 0 0 0 1px #dcdfe6;
   }
 

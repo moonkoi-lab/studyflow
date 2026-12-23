@@ -1,5 +1,16 @@
 # API 现状与接口设计
 
+## 本地 Swagger / Apifox 文档
+
+[下载或打开 OpenAPI 3.0.3 文件](openapi.json)。在 Apifox 中选择导入 OpenAPI 文件，或让本地 Swagger UI 通过同源 HTTP 地址加载此 JSON。文档覆盖 14 个分组、56 条路径、75 个操作。无需修改 Spring Boot 依赖，后端未开启 Swagger 页面。
+
+1. 启动项目后，按实际环境选择 HTTPS 代理。演示环境使用 `https://127.0.0.1:8855/api/v1`，开发环境默认使用 `https://127.0.0.1:8848/api/v1`。请求会操作真实数据库。
+2. 先请求 `GET /health`。写请求前使用同一客户端请求 `GET /csrf`，保留 Cookie，把 `data.token` 放在 `data.headerName` 指定的请求头。不要直接复制 Cookie 值充当请求头。
+3. 调用 `POST /login`，将 `data.accessToken` 填入 Bearer 认证，再请求 `GET /me`。刷新令牌由 Cookie 管理。不要把凭据保存到共享文档。跨源 Swagger UI 仅建议浏览，调试建议使用支持 Cookie 的本地客户端。
+4. 修改已有资源时，按接口要求填写 `If-Match`。例如任务的 `version` 为 3 时，传入 `"3"`，包括双引号。发生版本冲突应重新读取数据。
+
+此文件是静态快照。修改控制器映射、请求字段、响应 VO 或授权规则时同步维护。动态路径按清单、标签、管理资源分别列出，文档中的示例值不代表实际数据库记录。
+
 认证以文末第十九阶段实测契约为准。任务、小组和管理等业务按第 20 至 22 阶段契约联调。开发和生产均使用本地路由，无模拟路由请求。[页面与控制器映射](SYSTEM_ACCEPTANCE.md)按实际注解列出。
 
 ## 第 22 阶段联调补充
@@ -212,3 +223,19 @@ view 可取 all、today、tomorrow、week、assigned、inbox、completed、trash
 | GET、POST /tasks/{id}/comments | 分页查询，追加传 `{"body":"已完成阅读"}`，返回含作者公开信息的评论。无须任务版本，不改变进度 |
 
 分页请求使用 page、size，默认 1、20，上限 100，按创建时间和 ID 倒序。成员数组按加入时间和成员行 ID 倒序。任务详情、子项勾选、进度、完成恢复及历史继续走第二十阶段接口，写入使用任务版本。其他组员的 allowedActions 仅含 view。
+
+## 第 24 阶段 · 个人专注
+
+以下路径相对 `/api/v1/focus`。只接受已认证账号，POST 按上文传 CSRF。除历史外均返回完整快照。资源 ID 为字符串，时间点是 Unix 毫秒数，时长也是毫秒。
+
+| 方法及路径 | 参数 | 行为 |
+|---|---|---|
+| GET 根路径 | 无 | 按服务器时间结算并返回本人快照 |
+| POST /start | `{"minutes":25,"requestId":"c036024d-eba9-4858-bb41-111088e99d46"}` | 25、50、90 三选一。新点击用新小写 UUID，重试复用 |
+| POST /{id}/pause | If-Match | 运行转暂停 |
+| POST /{id}/resume | If-Match | 暂停转运行 |
+| POST /{id}/end | If-Match | 提前结束，保留已满区间 |
+| POST /{id}/complete | If-Match | 到时结算，提前调用不能获奖 |
+| GET /history | 可选 before | 本人会话含活动项，按 ID 降序，使用上页末条 ID 查询下一页，最多 20 行 |
+
+快照含 nowMs、todayMs、session、total 和 rewards（最新 64 顶，包含 id、seed、size、earnedMs）。session 首次为空，其余字段见 [OpenAPI](openapi.json)。409 FOCUS_ACTIVE 或 FOCUS_STATE 表示已有活动会话或操作不符合状态，重新取快照。缺少版本返回 428，过期版本返回 409，重复结算已完成会话返回当前快照。非本人或非最近会话操作返回 404。

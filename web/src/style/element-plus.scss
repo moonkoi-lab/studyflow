@@ -1,6 +1,14 @@
-/* 登录、业务页面和弹窗共用的蓝色主按钮。 */
-.el-button.el-button--primary:not(.is-link, .is-text, .is-circle, .is-plain) {
-  border-radius: 9px;
+/* 登录主按钮、普通线框按钮与表单控件共用圆角，保留文字和圆形按钮的形状。 */
+:root {
+  --studyflow-control-radius: 9px;
+}
+
+.el-button:not(.is-link, .is-text, .is-circle, .is-round),
+.el-input .el-input__wrapper,
+.el-textarea .el-textarea__inner,
+.el-select .el-select__wrapper,
+.el-date-editor.el-range-editor {
+  border-radius: var(--studyflow-control-radius);
 }
 
 /* 线性进度条占满内容区，右侧数字对齐。隐藏文字时由组件释放整列。 */

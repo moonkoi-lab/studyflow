@@ -162,7 +162,6 @@ async function confirm() {
   .el-select__wrapper {
     min-height: 36px;
     padding: 0 12px;
-    border-radius: 4px;
   }
 
   .el-input__inner,
@@ -215,7 +214,6 @@ async function confirm() {
     .el-button:first-child {
       width: 84px;
       color: #2372f7;
-      border-radius: 4px;
     }
   }
 }

@@ -17,7 +17,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** 每个场景独立启动，避免多组临时账号共用同一限频窗口。 */
 @org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @ActiveProfiles("local")
+@org.springframework.context.annotation.Import(cn.studyflow.focus.TestClock.class)
 class TaskIT {
+    @Autowired cn.studyflow.focus.TestClock clock;
     @Value("${local.server.port}") int port;
     @Autowired JdbcTemplate db;
     @Autowired ObjectMapper json;
@@ -63,6 +65,9 @@ class TaskIT {
         }
         for (String name : names) {
             Long uid = db.queryForObject("SELECT id FROM app_user WHERE username=? AND email=?",Long.class,name,name+"@example.invalid");
+            for (String table:List.of("focus_segment","focus_reward"))
+                db.update("DELETE FROM "+table+" WHERE session_id IN (SELECT id FROM focus_session WHERE user_id=?)",uid);
+            db.update("DELETE FROM focus_session WHERE user_id=?",uid);
             db.update("DELETE FROM study_task WHERE creator_id=? AND group_id IS NULL",uid);
             db.update("DELETE FROM study_list WHERE user_id=?",uid);
             db.update("DELETE FROM study_tag WHERE user_id=?",uid);
@@ -495,5 +500,74 @@ class TaskIT {
             found=true;
         }
         assertTrue(found);
+    }
+    /** 通过实际 HTTP 和专用库，验证上海时区跨年、暂停、档位变化和并发结算。 */
+    @Test
+    void focus() throws Exception {
+        call(null,"GET","focus",null,null,401);
+        call(a,"POST","focus/start",null,Map.of("minutes",25,"requestId",UUID.randomUUID().toString(),"userId","1"),400);
+        var start=Map.of("minutes",90,"requestId",UUID.randomUUID().toString());
+        call(a,"POST","focus/start",null,Map.of("minutes",1,"userId","1"),400);
+        String id=call(a,"POST","focus/start",null,start,200).get("session").get("id").asString();
+        String path="focus/"+id+"/";
+        assertEquals(id,call(a,"POST","focus/start",null,start,200).get("session").get("id").asString());
+        call(a,"POST","focus/start",null,Map.of("minutes",25,"requestId",UUID.randomUUID().toString()),409);
+        call(b,"POST",path+"pause",0,null,404);
+        call(a,"POST",path+"complete",0,null,409);
+        clock.advance(25);
+        var pause=call(a,"POST",path+"pause",0,null,200);
+        assertEquals(84,pause.get("rewards").get(0).get("size").asInt());
+        clock.advance(15);
+        assertEquals(15*60000,get("focus").get("todayMs").asInt());
+        call(a,"POST",path+"resume",0,null,409);
+        call(a,"POST",path+"resume",1,null,200);
+        clock.advance(50);
+        var state=get("focus");
+        assertEquals(3,state.get("total").asInt());
+        for(var hat:state.get("rewards")) assertEquals(120,hat.get("size").asInt());
+        clock.advance(20);
+        try(var threads=Executors.newFixedThreadPool(2)) {
+            Callable<JsonNode> complete=()->call(a,"POST",path+"complete",2,null,200);
+            for(var f:threads.invokeAll(List.of(complete,complete))) {
+                var result=f.get();
+                assertEquals(80*60000,result.get("todayMs").asInt());
+                assertEquals(15*60000,result.get("session").get("pausedMs").asInt());
+                assertEquals(3,result.get("total").asInt());
+                for(var hat:result.get("rewards")) assertEquals(160,hat.get("size").asInt());
+            }
+        }
+        assertEquals(0,call(b,"GET","focus",null,null,200).get("total").asInt());
+        var next=call(a,"POST","focus/start",null,Map.of("minutes",50,"requestId",UUID.randomUUID().toString()),200);
+        clock.advance(12);
+        var end=call(a,"POST","focus/"+next.get("session").get("id").asString()+"/end",0,null,200);
+        assertEquals(3,end.get("total").asInt());
+        assertEquals(2,get("focus/history").size());
+        assertEquals("ENDED",end.get("session").get("state").asString());
+    }
+
+    /** 两个标签页同时创建不同请求，只有一个成功。校验提前结束、重新开始和种子持久性。 */
+    @Test
+    void competingFocusStarts() throws Exception {
+        try(var threads=Executors.newFixedThreadPool(2)) {
+            Callable<Integer> start=()->call(a,"POST","focus/start",null,
+                    Map.of("minutes",50,"requestId",UUID.randomUUID().toString()),0).asInt();
+            var results=threads.invokeAll(List.of(start,start));
+            assertEquals(Set.of(200,409),Set.of(results.getFirst().get(),results.getLast().get()));
+        }
+        String path="focus/"+get("focus").get("session").get("id").asString()+"/";
+        clock.advance(37);
+        var end=call(a,"POST",path+"end",0,null,200);
+        var first=end.get("rewards").get(0);
+        assertEquals(1,end.get("total").asInt());
+        assertEquals(84,first.get("size").asInt());
+        call(a,"POST","focus/start",null,Map.of("minutes",50,"requestId",UUID.randomUUID().toString()),200);
+        clock.advance(49);
+        assertEquals(2,get("focus").get("total").asInt());
+        clock.advance(1);
+        var finished=get("focus");
+        assertEquals(3,finished.get("total").asInt());
+        assertEquals(first,finished.get("rewards").get(2));
+        assertEquals(120,finished.get("rewards").get(0).get("size").asInt());
+        assertEquals(0,call(b,"GET","focus/history",null,null,200).size());
     }
 }

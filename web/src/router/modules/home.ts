@@ -20,15 +20,18 @@ export default {
     ...primaryNavigationItems.map(item => ({
       path: item.path,
       name: item.name,
-      component: ["tasks", "search", "calendar"].includes(item.id)
-        ? () => import("@/views/welcome/index.vue")
-        : item.id === "groups"
-          ? () => import("@/views/groups/index.vue")
-          : item.id === "statistics"
-            ? () => import("@/views/statistics/index.vue")
-            : item.id === "announcements"
-              ? () => import("@/views/announcements/index.vue")
-              : Admin,
+      component:
+        item.id === "focus"
+          ? () => import("@/views/focus/index.vue")
+          : ["tasks", "search", "calendar"].includes(item.id)
+            ? () => import("@/views/welcome/index.vue")
+            : item.id === "groups"
+              ? () => import("@/views/groups/index.vue")
+              : item.id === "statistics"
+                ? () => import("@/views/statistics/index.vue")
+                : item.id === "announcements"
+                  ? () => import("@/views/announcements/index.vue")
+                  : Admin,
       meta: {
         title: item.title,
         roles: item.roles,

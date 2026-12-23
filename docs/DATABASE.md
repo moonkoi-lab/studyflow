@@ -287,3 +287,28 @@ PK(user_id,announcement_id) I(announcement_id,user_id)
 ## 第 23 阶段 · 系统联调
 
 本机 studyflow_test 只读核查见[报告](SYSTEM_ACCEPTANCE.md)。本轮未执行建库、迁移或重建索引。临时数据按本轮唯一用户名、邮箱和外键关系定向清理。
+
+## 第 24 阶段 · 专注增量字典
+
+在原 14 表基础上执行一次 [04-focus.sql](../sql/04-focus.sql)，合计 17 表。先选定数据库，检查三张表均不存在，再用 MySQL 客户端执行 `SOURCE sql/04-focus.sql`（项目根目录）。DDL 隐式提交，遇到同名表停止并核查，切勿重建原库。已迁移的本机 test、demo 无需重复执行。
+
+```mermaid
+erDiagram
+  app_user ||--o{ focus_session : user_id
+  focus_session ||--o{ focus_segment : session_id
+  focus_session ||--o{ focus_reward : session_id
+```
+
+三表 id 均为 BIGINT 自增主键。外键不级联删除。时间轴统一为 UTC Unix 毫秒，应用层按上海时区划分日期。
+
+| 表 | 字段与类型 | 约束和用途 |
+|---|---|---|
+| focus_session | user_id BIGINT、request_id CHAR(36) | 用户外键和请求 UUID 联合唯一，(user_id,id) 支持历史游标 |
+| focus_session | minutes INT、state VARCHAR(12) | 25/50/90，RUNNING、PAUSED、COMPLETED、ENDED |
+| focus_session | started_ms、changed_ms、elapsed_ms 均为 BIGINT | 开始、最近状态变更、已封口有效时长。后者默认 0，不得超过目标。终态 changed_ms 即结束时间 |
+| focus_session | version INT、active_user BIGINT 生成列 | 版本从 0 递增。活动时生成用户 ID 并唯一，终态为 NULL，允许多条历史 |
+| focus_segment | session_id、start_ms、end_ms 均为 BIGINT | 外键，半开区间，结束不早于开始，索引 (session_id,end_ms) |
+| focus_reward | session_id BIGINT、ordinal_no INT | 会话外键与 1 至 3 的序号联合唯一 |
+| focus_reward | earned_ms BIGINT、seed INT | 达标时间与布局种子。通过会话确定归属和尺寸 |
+
+除生成列的终态外各列非空。暂停累计时间由总经过时间减有效时间得到。当前运行段由 changed_ms 起算，暂停或结束才落片段，避免每秒写库。

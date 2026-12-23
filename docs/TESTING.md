@@ -1,5 +1,9 @@
 # 测试方案与验证记录
 
+## 2026-12-23 · 静态接口文档检查
+
+对照 8 个 Controller 展开资源路径，核对 [OpenAPI 文件](openapi.json) 中 49 条路径、68 个操作，检查内部引用及 operationId 唯一性。使用本机 Swagger UI 5.34.0 和 Playwright Chrome 离线加载，已展开 68 个操作及 68 个响应区，无解析错误。未调用业务接口、未实测 Apifox 导入，本轮不涉及服务端或前端构建。
+
 更新：2026-12-16。**计划、历史记录、当次实际执行分开维护。** “有实现”“有截图”“Mock 成功”都不等于真实系统验收。
 
 ## 执行约定
@@ -323,3 +327,13 @@ macOS、Node 22.20.0，CHOKIDAR_USEPOLLING=true pnpm dev --host 127.0.0.1，临�
 2026-12-22 的命令、环境、测试方式、异常、范围和截图见[系统验收报告](SYSTEM_ACCEPTANCE.md)。新增 TaskIT.categoryAndAccountContinuity，重跑时仅可连接授权的本机 studyflow_test。
 
 登录提示回归（2026-12-22）：./mvnw verify 7 项、AuthenticationIT 与 TaskIT 19 项通过。独立 studyflow_test 临时账号经 Chrome 验证，停用后错误密码仍提示检查凭据，正确密码提示联系管理员。前端 ESLint（登录页）、typecheck、build 通过。
+
+<a id="focus24"></a>
+## 2026-12-23 · 专注计时与学士帽
+
+- 本机 MySQL 8.4.13 两个授权库执行 04-focus.sql 前均为 14 表。新增三表后核对主键、外键、检查约束与唯一约束。仅在 studyflow_test 使用随机账号，结束后确认临时浏览器账号及测试专注记录为零。
+- server 中首次沙箱内 Mockito 无法附加 JVM，允许本机执行后重跑 `./mvnw clean verify` 7 项通过，`./mvnw -Dtest=TaskIT,AuthenticationIT test` 21 项通过，无跳过。TaskIT 的 focus 和 competingFocusStarts 使用 TestClock 验证跨年、授权、版本冲突、并发开始及结算、余时、暂停和历史尺寸。单独执行 `./mvnw '-Dtest=TaskIT#focus+competingFocusStarts' test` 需要先迁移专用测试库。
+- web 中 pnpm typecheck、pnpm build、变更文件 ESLint 和专注页面 Stylelint 通过。Swagger UI 离线展开 75 项响应。对 64 个种子在 300、760、1304、1920px 下重复计算，落点一致且最新奖励保留。
+- Chrome / Playwright，1440 × 784，HTTPS 8854 代理到 18024。真实注册登录、三种时长、短时倒计时、切换日历、刷新、双标签页暂停与继续、确认结束、到时自动完成、动画运行、12 顶刷新位置一致、独立浏览器上下文重新登录均已验证。仅测试脚本对本轮专用账号的新运行段回拨起点以覆盖长时场景，奖励仍由后端结算。没有实等 90 分钟或长时间休眠，也没有逐页重跑历史视觉验收。
+- [待开始](ui/focus/sf24-61.png) · [运行](ui/focus/sf24-62.png) · [暂停](ui/focus/sf24-63.png) · [完成](ui/focus/sf24-64.png) · [累计](ui/focus/sf24-65.png)。实测容器高 360px。头像、时长、数量、姿态基于实际用户与测试轨迹，和画板示例不同。
+- 最后一轮在独立浏览器上下文拦截一次状态请求，验证“重新加载”可恢复真实接口，再延迟一次状态查询 550ms，验证校准中的开始点击能在响应后执行。回归后测试账号和专注会话计数均为 0，代理健康检查返回 UP。

@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+[第 24 阶段个人专注](docs/learning/backend/10-focus.md) 从日历下方的时钟进入。新环境在完成原有初始化后，按[数据库说明](docs/DATABASE.md)执行一次 [04-focus.sql](sql/04-focus.sql)。已迁移的本机测试库与演示库不必重复执行。更新前已启动的服务需使用新 JAR 重启。
+
 [第 23 阶段验收报告与截图](docs/SYSTEM_ACCEPTANCE.md) · [系统联调学习笔记](docs/learning/backend/09-system-integration.md)。开发与生产均使用真实接口，前端独立启动无法完成业务操作。
 
 截至 2026-12-22，认证、个人任务、子项、进度历史、清单、标签、日历、小组协作与任务评论使用真实 Spring Boot 与 MySQL。个人设置、系统公告、个人统计和管理后台已接入真实接口。头像使用[本地私有目录](docs/DEPLOYMENT.md)。历史演示账号不再提供登录资格。见 [TASKS](TASKS.md) 和[认证测试](docs/TESTING.md)。

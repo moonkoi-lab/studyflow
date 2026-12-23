@@ -377,7 +377,6 @@ function confirm() {
 
 .quick-task {
   --el-input-bg-color: #f5f5f6;
-  --el-input-border-radius: 8px;
   --el-input-placeholder-color: #7c879a;
   --el-input-focus-border-color: #2372f7;
   --el-input-border-color: transparent;

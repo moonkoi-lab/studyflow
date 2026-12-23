@@ -192,7 +192,6 @@ svg :deep(*) {
   height: 36px;
   padding: 0;
   margin: 0;
-  border-radius: 6px;
 
   &:nth-child(2) {
     width: 60px;
