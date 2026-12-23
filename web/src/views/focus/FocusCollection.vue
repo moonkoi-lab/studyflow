@@ -97,7 +97,7 @@ watch(
   padding: 19px;
   overflow: hidden;
   background: #f5f8fc;
-  border: 1px solid #dfe7f4;
+  // border: 1px solid #dfe7f4;
   border-radius: 12px;
 
   header {
