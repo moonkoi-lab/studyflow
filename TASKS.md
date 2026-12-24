@@ -2,7 +2,7 @@
 
 最近更新：2026-12-23。第二十三阶段见 T-09。
 
-- T-10 · 第 24 阶段 · 待验收 · 个人专注计时与学士帽收集。[验证记录](docs/TESTING.md#focus24) · [学习笔记](docs/learning/backend/10-focus.md)。未开展部署。
+- T-10 · 第 24 阶段 · 待验收 · 个人专注计时、学士帽自适应收集区与[拖动碰撞](docs/TESTING.md#hat-drag)、[全局专注浮岛](docs/TESTING.md#focus-island)。[验证记录](docs/TESTING.md#focus24) · [学习笔记](docs/learning/backend/10-focus.md)。未开展部署。
 
 - 待验收 · [本地 OpenAPI 文档](docs/openapi.json) 已覆盖 75 个操作，导入与调试步骤见 [API 说明](docs/API.md)。
 

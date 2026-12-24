@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onMounted,
+  onBeforeUnmount,
+  watch
+} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useUserStoreHook } from "@/store/modules/user";
 import PrimaryNavigation from "./index.vue";
 import { primaryNavigationItems, canAccessNavigation } from "./navigation";
 
 import WorkspaceTaskMenu from "./WorkspaceTaskMenu.vue";
+import { useFocusStore } from "@/store/modules/focus";
+const FocusIsland = defineAsyncComponent(() => import("./FocusIsland.vue"));
+const focus = useFocusStore();
+onMounted(focus.connect);
+// 离开工作区（包括退出登录）销毁计时器和快照，下一账号重新向后端取数。
+onBeforeUnmount(() => focus.$dispose());
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStoreHook();
@@ -45,6 +57,14 @@ watch(
       @logout="userStore.logOut()"
     />
     <WorkspaceTaskMenu v-if="['/welcome', '/search'].includes(route.path)" />
+    <FocusIsland
+      v-if="
+        userStore.id &&
+        focus.active &&
+        activePath !== '/focus' &&
+        activePath !== '/admin'
+      "
+    />
     <main class="studyflow-workspace__content">
       <router-view />
     </main>
@@ -52,6 +72,15 @@ watch(
 </template>
 
 <style scoped lang="scss">
+@each $weight in 400, 700 {
+  @font-face {
+    font-family: "StudyFlow Focus";
+    font-weight: $weight;
+    src: url("@/assets/focus/noto-#{$weight}.ttf") format("truetype");
+    font-display: swap;
+  }
+}
+
 .studyflow-workspace {
   display: flex;
   width: 100%;

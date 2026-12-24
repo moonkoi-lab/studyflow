@@ -1,25 +1,31 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import FocusCollection from "./FocusCollection.vue";
-import { useFocusTimer } from "./useFocusTimer";
+import { storeToRefs } from "pinia";
+import { useFocusStore, formatFocusTime } from "@/store/modules/focus";
 
-const { data, busy, failed, elapsed, target, today, session, submit, sync } =
-  useFocusTimer();
+const focus = useFocusStore();
+const {
+  data,
+  busy,
+  failed,
+  elapsed,
+  remaining,
+  progress,
+  active,
+  today,
+  session
+} = storeToRefs(focus);
+const { submit, sync } = focus;
 const durations = [25, 50, 90] as const;
 const state = computed(() => session.value?.state ?? "ENDED");
-const active = computed(() => ["RUNNING", "PAUSED"].includes(state.value));
+
 const labels = {
   RUNNING: "专注中",
   PAUSED: "已暂停",
   COMPLETED: "专注完成",
   ENDED: "准备专注"
 };
-function format(ms: number) {
-  const seconds = Math.floor(ms / 1000);
-  return [Math.floor(seconds / 60), seconds % 60]
-    .map(n => String(n).padStart(2, "0"))
-    .join(":");
-}
 </script>
 <template>
   <section v-loading="!data && !failed" class="focus">
@@ -33,15 +39,11 @@ function format(ms: number) {
       <div class="timer" :class="state">
         <strong>{{ labels[state] }}</strong>
         <div role="timer">
-          {{
-            state === "ENDED"
-              ? "25:00"
-              : format(target - Math.floor(elapsed / 1000) * 1000)
-          }}
+          {{ state === "ENDED" ? "25:00" : remaining }}
         </div>
         <span v-if="active"
           >{{ session.minutes }} 分钟专注 &nbsp;·&nbsp; 已专注
-          {{ format(elapsed) }}</span
+          {{ formatFocusTime(elapsed) }}</span
         >
         <span v-else-if="state === 'COMPLETED'"
           >本次完成 {{ session.minutes }} 分钟专注，收获
@@ -50,7 +52,7 @@ function format(ms: number) {
         <span v-else>选择时长，即刻开始专注</span>
         <el-progress
           v-if="state !== 'ENDED'"
-          :percentage="(elapsed / target) * 100"
+          :percentage="progress"
           :show-text="false"
           color="#2372F7"
         />
@@ -79,24 +81,21 @@ function format(ms: number) {
           >
         </div>
       </div>
-      <FocusCollection :rewards="data.rewards" :total="data.total" />
+      <FocusCollection
+        :completed-id="state === 'COMPLETED' ? session?.id : undefined"
+        :rewards="data.rewards"
+        :total="data.total"
+      />
     </template>
     <el-button v-else-if="failed" @click="sync">重新加载</el-button>
   </section>
 </template>
 <style scoped lang="scss">
-@each $weight in 400, 700 {
-  @font-face {
-    font-family: "StudyFlow Focus";
-    font-weight: $weight;
-    src: url("@/assets/focus/noto-#{$weight}.ttf") format("truetype");
-    font-display: swap;
-  }
-}
-
 .focus {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+  min-height: 100%;
   padding: 24px;
   font:
     14px/20px "StudyFlow Focus",

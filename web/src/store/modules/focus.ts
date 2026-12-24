@@ -1,4 +1,5 @@
-import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
+import { computed, onScopeDispose, ref, shallowRef } from "vue";
+import { defineStore } from "pinia";
 import { ElMessageBox } from "element-plus";
 import {
   focusApi,
@@ -11,7 +12,15 @@ import { reportApi } from "@/api/modules";
 const day = 86400000;
 const shanghaiDay = (time: number) => Math.floor((time + 28800000) / day);
 
-export function useFocusTimer() {
+export function formatFocusTime(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map(n => String(n).padStart(2, "0"))
+    .join(":");
+}
+
+/** 由已登录工作区持有。页面和浮岛只消费同一份快照，路由切换不重启计时。 */
+export const useFocusStore = defineStore("focus", () => {
   const data = shallowRef<Snapshot>();
   const busy = ref(false),
     failed = ref(false),
@@ -25,6 +34,13 @@ export function useFocusTimer() {
       : 0
   );
   const elapsed = computed(() => (session.value?.elapsedMs ?? 0) + extra.value);
+  const active = computed(
+    () => running.value || session.value?.state === "PAUSED"
+  );
+  const remaining = computed(() =>
+    formatFocusTime(target.value - Math.floor(elapsed.value / 1000) * 1000)
+  );
+  const progress = computed(() => (elapsed.value / target.value) * 100);
   const today = computed(() => {
     const row = data.value;
     if (!row) return 0;
@@ -131,7 +147,8 @@ export function useFocusTimer() {
   function wake() {
     if (!document.hidden) void sync();
   }
-  onMounted(() => {
+  function connect() {
+    if (timer || disposed) return;
     if ("BroadcastChannel" in window) {
       channel = new BroadcastChannel("studyflow-focus");
       channel.onmessage = wake;
@@ -140,13 +157,29 @@ export function useFocusTimer() {
     window.addEventListener("pageshow", wake);
     timer = window.setInterval(tick, 200);
     void sync();
-  });
-  onUnmounted(() => {
+  }
+  onScopeDispose(() => {
+    data.value = undefined;
+    busy.value = false;
+    failed.value = false;
     disposed = true;
     channel?.close();
     clearInterval(timer);
     document.removeEventListener("visibilitychange", wake);
     window.removeEventListener("pageshow", wake);
   });
-  return { data, busy, failed, elapsed, target, today, session, submit, sync };
-}
+  return {
+    data,
+    busy,
+    failed,
+    elapsed,
+    remaining,
+    progress,
+    active,
+    today,
+    session,
+    connect,
+    submit,
+    sync
+  };
+});

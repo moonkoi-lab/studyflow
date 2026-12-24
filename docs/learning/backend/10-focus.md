@@ -2,7 +2,7 @@
 
 ## 从点击 50 分钟读起
 
-建议先打开 `web/src/views/focus/index.vue`，看按钮如何调用 `useFocusTimer.ts` 的 submit。点击一次便提交目标分钟数和一个随机请求编号。前端不传“已经专注了多久”。`web/src/api/focus.ts` 复用 modules.ts 的 api 和已有 Axios 客户端，写请求先取 CSRF，拦截器负责 Bearer 认证。
+建议先打开 `web/src/views/focus/index.vue`，看按钮如何调用 `web/src/store/modules/focus.ts` 的 submit。点击一次便提交目标分钟数和一个随机请求编号。前端不传“已经专注了多久”。`web/src/api/focus.ts` 复用 modules.ts 的 api 和已有 Axios 客户端，写请求先取 CSRF，拦截器负责 Bearer 认证。
 
 接着读 `server/src/main/java/cn/studyflow/focus/`，按以下顺序跟踪断点。
 
@@ -41,3 +41,9 @@ FocusCollection.vue 通过 ResizeObserver 获取绘制区域。pile.ts 以持久
 - **为什么要保留片段？** 只保存总时长无法判断跨午夜暂停了多久，也就不能可靠计算今天的有效时长。
 - **两个标签页同时完成会发两次吗？** 按用户行锁串行结算，第二个请求看到终态直接返回。奖励序号另有数据库唯一约束。TaskIT.focus 对此做了并发验证。
 - **没有持久化像素坐标为何能刷新复现？** 同一批记录按固定顺序使用同一种子计算，位置可适应屏幕。改变容器宽度会重新排布。
+
+## 跨页计时为什么不会重复发奖
+
+从 `web/src/layout/components/primary-navigation/Workspace.vue` 开始读。工作区挂载调用一次 connect，专注页和 FocusIsland.vue 都读取同一个 Pinia Store。切换路由只更换展示组件。退出工作区时释放定时器、跨标签页通道、监听器和会话快照。
+
+在 `store/modules/focus.ts` 中，服务端返回的 elapsedMs 是起点。tick 通过 performance.now() 与收到快照时的差值估算经过时间，暂停时增量为零。可见页面每 15 秒校准，重新可见时再次请求。到时提交 complete，写入前等待查询并复查会话 ID 和版本，最终以服务端结算为准。GSAP 只观察展开状态，播放动画、刷新或切换页面不会调用 start。可在浏览器 Network 对照[回归记录](../../TESTING.md#focus-island)检查。

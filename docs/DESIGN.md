@@ -177,4 +177,18 @@
 
 [待开始](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-765) · [倒计时](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-829) · [暂停](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-891) · [完成](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-953) · [累计收获](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-1018) · [开发规则](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=96-746)
 
-日历下方的 Lucide Clock 进入 /focus，无二级栏。基准 1440 × 784，内边距 24，标题行 40，控制区 300，间距 16。按用户后续确认，主按钮、线框按钮与表单输入控件统一使用 9px 圆角，覆盖画板原有的 4px 值。收集区高 360、圆角 12、背景 #F5F8FC、边框 #DFE7F4。原始透明玩偶位于 web/src/assets/focus/cap.png，来自 66 号画板 FocusMascot。两份 Noto Sans SC 本地子集来自 Google Fonts，沿用 [OFL 许可证](../web/src/assets/login/studyflow/OFL.txt)。随机堆叠无需与示意图逐个坐标相同。
+日历下方的 Lucide Clock 进入 /focus，无二级栏。基准 1440 × 784，内边距 24，标题行 40，控制区 300，间距 16。按用户后续确认，主按钮、线框按钮与表单输入控件统一使用 9px 圆角，覆盖画板原有的 4px 值。收集区由原稿固定 360px 改为按用户反馈填满剩余高度，底部留 24px，内部拖动区域至少 160px，圆角 12、背景 #F5F8FC、边框 #DFE7F4。原始透明玩偶位于 web/src/assets/focus/cap.png，来自 66 号画板 FocusMascot。两份 Noto Sans SC 本地子集来自 Google Fonts，沿用 [OFL 许可证](../web/src/assets/login/studyflow/OFL.txt)。随机堆叠无需与示意图逐个坐标相同。
+
+<a id="focus-island"></a>
+
+## 专注浮岛 67–70
+
+[67 日历运行中](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=105-805) · [68 今天已暂停](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=105-1012) · [69 快捷操作](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=105-1164) · [70 组件规则](https://www.figma.com/design/0LtmrgsFLFNJzPqUkDZQiW/?node-id=105-759)
+
+视口顶部 24px 水平居中，收起 170 × 34、圆角 17px，展开 244 × 104、圆角 22px。运行使用冰蓝渐变，暂停使用灰蓝渐变。状态点取自 Figma，倒计时使用等宽数字。展开显示时长、进度和两个操作。点击药丸切换，外部点击、Esc 或路由变化收起。浮层不占文档流，层级低于模态框。
+
+按用户补充授权使用 GSAP 3.15.1。单条 260ms Timeline 正反播放尺寸、圆角与两层内容的透明度和位移，减少动态效果时直接定位端点。
+
+### 学士帽拖动（用户补充交互）
+
+专注收集区内的奖励可用鼠标抓取。悬停放大至 1.08 倍，抓取放大至 1.15 倍并显示阴影。停住后松开垂直回落，快速释放携带惯性。GSAP Draggable 负责拖动，hatPhysics.ts 按图片宽度的 32% 估算碰撞半径，计算重力、反弹及帽子间的推挤。减少动态效果时直接呈现落点。布局仅在当前页面生效，刷新、容器尺寸或奖励集合变化时按原种子重排。奖励数据与专注计时不受影响。
