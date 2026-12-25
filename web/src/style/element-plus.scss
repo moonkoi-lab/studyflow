@@ -1,6 +1,7 @@
-/* 登录主按钮、普通线框按钮与表单控件共用圆角，保留文字和圆形按钮的形状。 */
+/* 登录主按钮、普通线框按钮、表单控件及所有弹窗共用圆角，保留文字和圆形按钮的形状。 */
 :root {
   --studyflow-control-radius: 9px;
+  --studyflow-dialog-radius: 9px;
 }
 
 .el-button:not(.is-link, .is-text, .is-circle, .is-round),
@@ -9,6 +10,15 @@
 .el-select .el-select__wrapper,
 .el-date-editor.el-range-editor {
   border-radius: var(--studyflow-control-radius);
+}
+
+/* 所有弹窗（含确认框）统一圆角。Element Plus 样式在自定义样式之后加载，因此用 body 提高优先级。 */
+body .el-dialog {
+  --el-dialog-border-radius: var(--studyflow-dialog-radius);
+}
+
+body .el-message-box {
+  --el-messagebox-border-radius: var(--studyflow-dialog-radius);
 }
 
 /* 线性进度条占满内容区，右侧数字对齐。隐藏文字时由组件释放整列。 */

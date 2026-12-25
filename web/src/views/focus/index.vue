@@ -38,8 +38,8 @@ const labels = {
     <template v-if="data">
       <div class="timer" :class="state">
         <strong>{{ labels[state] }}</strong>
-        <div role="timer">
-          {{ state === "ENDED" ? "25:00" : remaining }}
+        <div role="timer" :class="{ placeholder: state === 'ENDED' }">
+          {{ state === "ENDED" ? "准备开始" : remaining }}
         </div>
         <span v-if="active"
           >{{ session.minutes }} 分钟专注 &nbsp;·&nbsp; 已专注
@@ -73,7 +73,6 @@ const labels = {
             ><el-button
               v-for="n in durations"
               :key="n"
-              :type="n === 25 ? 'primary' : 'default'"
               :disabled="busy"
               @click="submit(n)"
               >{{ n }} 分钟</el-button
@@ -138,6 +137,11 @@ const labels = {
     font-variant-numeric: tabular-nums;
     line-height: 112px;
     color: #20242a;
+
+    &.placeholder {
+      font-size: 44px;
+      letter-spacing: 4px;
+    }
   }
 
   &.RUNNING strong,

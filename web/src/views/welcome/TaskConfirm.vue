@@ -64,7 +64,7 @@ defineEmits<{ confirm: []; cancel: [] }>();
   max-width: calc(100% - 32px);
   padding: 24px;
   color: #20232a;
-  border-radius: 10px;
+  border-radius: var(--studyflow-dialog-radius);
   box-shadow: none;
 
   .el-dialog__header {

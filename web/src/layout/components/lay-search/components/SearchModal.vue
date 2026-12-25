@@ -277,9 +277,6 @@ onKeyStroke("ArrowDown", handleDown);
     :show-close="false"
     :width="device === 'mobile' ? '80vw' : '40vw'"
     :before-close="handleClose"
-    :style="{
-      borderRadius: '6px'
-    }"
     append-to-body
     @opened="inputRef.focus()"
     @closed="inputRef.blur()"

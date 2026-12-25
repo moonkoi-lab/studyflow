@@ -71,7 +71,7 @@ async function confirm() {
   padding: 24px;
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
   color: #202329;
-  border-radius: 10px;
+  border-radius: var(--studyflow-dialog-radius);
   box-shadow: none;
 
   &.is-progress {
