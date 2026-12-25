@@ -25,8 +25,10 @@ function onEnter(event: KeyboardEvent) {
         comment.name.slice(0, 1)
       }}</UserAvatar>
       <div>
-        <p>{{ comment.name }} · {{ activityTime(comment.at) }}</p>
-        <p>{{ comment.content }}</p>
+        <div class="comments-use-data">
+          <p>{{ comment.name }} · {{ activityTime(comment.at) }}</p>
+          <p>{{ comment.content }}</p>
+        </div>
       </div>
     </article>
     <div v-if="canToggle(task)" class="composer">
@@ -44,6 +46,10 @@ function onEnter(event: KeyboardEvent) {
 .comments {
   display: grid;
   gap: 12px;
+
+  .comments-use-data {
+    margin-top: 10px;
+  }
 }
 
 article {
