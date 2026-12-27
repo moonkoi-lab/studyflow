@@ -21,12 +21,16 @@ onBeforeUnmount(() => focus.$dispose());
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStoreHook();
+const activePath = computed(() => route.meta.activePath ?? route.path);
+// 以路由决定当前界面，不写入角色或持久化偏好，允许两个标签页分别工作。
+const inAdmin = computed(() => activePath.value === "/admin");
 const items = computed(() =>
-  primaryNavigationItems.filter(item =>
-    canAccessNavigation(item, userStore.roles)
+  primaryNavigationItems.filter(
+    item =>
+      (item.id === "admin") === inAdmin.value &&
+      canAccessNavigation(item, userStore.roles)
   )
 );
-const activePath = computed(() => route.meta.activePath ?? route.path);
 const user = computed(() => ({
   ...userStore.profile,
   roleLabel: userStore.roleLabel
@@ -50,6 +54,7 @@ watch(
   <div class="studyflow-workspace">
     <PrimaryNavigation
       :items="items"
+      :can-admin="userStore.canAdmin"
       :user="user"
       :active-path="activePath"
       @navigate="router.push($event)"

@@ -364,3 +364,11 @@ web 下 pnpm typecheck、pnpm build、三个改动源文件 ESLint 及 FocusColl
 Playwright 在本机 Chrome 的 1440 × 784 视口中隔离挂载 FocusCollection.vue，使用测试夹具从 5 顶切换至 6 顶。[预览动图](ui/focus/hat-motion.gif)截取组件区域。实测鼠标歪头、轻点弹跳、Enter 触发、7 颗星星生成与移除、按位置错峰起跳、重复同步不再生成星星、减少动态效果下点击不弹跳。首次斜拖穿过帽堆，碰撞后偏离原定落点；改为先向上提起再移到空处，松手时中心 (510, 135)，落地后 (510, 299)。本轮未连接数据库或重新验证奖励结算。
 
 web 下改动范围 ESLint、Stylelint、pnpm typecheck 与 pnpm build 均通过。
+
+<a id="workspace-switch"></a>
+
+## 2026-12-27 · 管理员双端切换
+
+Playwright、Chrome 1440 × 784、Spring Boot 与 studyflow_test 临时账号。管理员登录进入 /admin，打开后台个人设置并刷新、进入用户管理、切到所有任务并刷新、打开学习者个人设置、切回后台、从学习者端访问根路径均通过。普通学习者登录进入 /welcome，无切换入口。直接访问 /admin、/admin/users 和 /admin/settings 均进入 403，返回首页回到 /welcome。两名测试账号及其会话已定向清理。
+
+[后台头像菜单](ui/workspace/admin.png) · [学习者端头像菜单](ui/workspace/learner.png)。web 变更源文件 ESLint、pnpm typecheck 和 pnpm build 通过。未修改服务端代码。

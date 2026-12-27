@@ -9,7 +9,7 @@ import Grid from "~icons/lucide/grid-3x3";
 import Folder from "~icons/lucide/folder";
 import { adminPages } from "@/router/adminPages";
 defineProps<{ admin?: boolean }>();
-const icons = [Chart, User, Grid, Folder, Bell, Chart];
+const icons = [Chart, User, Grid, Folder, Bell, Chart, Settings];
 const adminLinks = adminPages.map((page, i) => ({ ...page, icon: icons[i] }));
 const store = useTaskStore();
 const links = [

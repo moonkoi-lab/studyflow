@@ -138,6 +138,13 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
       return next(
         _from.name && !whiteList.includes(_from.path) ? _from.fullPath : "/"
       );
+    // 根路径按平台身份进入默认首页。显式访问 /welcome 表示主动进入学习者端。
+    if (
+      user.canAdmin &&
+      to.redirectedFrom?.path === "/" &&
+      to.path === "/welcome"
+    )
+      return next("/admin");
     if (to.meta.activePath === "/admin" && !user.canAdmin)
       return next("/access-denied");
     // 无权限跳转403页面

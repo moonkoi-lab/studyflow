@@ -82,7 +82,10 @@ async function save(kind: "basic" | "security") {
 </script>
 <template>
   <div class="settings">
-    <StudyMenu /><TaskBoard title="个人设置" subtitle="管理个人资料及账户安全">
+    <StudyMenu :admin="$route.meta.activePath === '/admin'" /><TaskBoard
+      title="个人设置"
+      subtitle="管理个人资料及账户安全"
+    >
       <div class="columns">
         <section>
           <h2>基本资料</h2>

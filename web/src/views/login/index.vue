@@ -34,7 +34,9 @@ const onLogin = async () => {
       return;
     }
     await initRouter();
-    await router.push(getTopMenu(true).path);
+    await router.push(
+      useUserStoreHook().canAdmin ? "/admin" : getTopMenu(true).path
+    );
     if (useUserStoreHook().id) ElMessage.success("登录成功");
   } catch (error) {
     const response = isAxiosError<{ code?: string }>(error)

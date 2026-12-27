@@ -8,5 +8,6 @@ export const adminPages = [
     name: "AdminAnnouncements",
     text: "系统公告"
   },
-  { path: "/admin/statistics", name: "AdminStatistics", text: "数据统计" }
+  { path: "/admin/statistics", name: "AdminStatistics", text: "数据统计" },
+  { path: "/admin/settings", name: "AdminSettings", text: "个人设置" }
 ];

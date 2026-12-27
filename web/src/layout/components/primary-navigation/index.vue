@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UserAvatar from "@/components/UserAvatar.vue";
 import { computed, ref } from "vue";
+import Switch from "~icons/lucide/arrow-left-right";
 import Settings from "~icons/lucide/settings";
 import Logout from "~icons/lucide/log-out";
 import Clock from "~icons/lucide/clock";
@@ -14,6 +15,7 @@ const props = defineProps<{
   items: PrimaryNavigationItem[];
   user: NavigationUser;
   activePath: string;
+  canAdmin: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -22,6 +24,7 @@ const emit = defineEmits<{
   logout: [];
 }>();
 
+const inAdmin = computed(() => props.activePath === "/admin");
 const accountOpen = ref(false);
 const mainItems = computed(() =>
   props.items.filter(item => item.placement === "main")
@@ -73,7 +76,14 @@ function handleAccount(command: string) {
             </div>
             <div class="studyflow-account-space" />
             <el-dropdown-menu class="studyflow-account__menu">
-              <el-dropdown-item command="/settings"
+              <el-dropdown-item
+                v-if="canAdmin"
+                :command="inAdmin ? '/welcome' : '/admin'"
+              >
+                <Switch />{{ inAdmin ? "切换至学习者端" : "切换至管理后台" }}
+              </el-dropdown-item>
+              <el-dropdown-item
+                :command="inAdmin ? '/admin/settings' : '/settings'"
                 ><Settings />个人设置</el-dropdown-item
               >
               <el-dropdown-item
@@ -152,6 +162,7 @@ function handleAccount(command: string) {
         </el-button>
       </el-tooltip>
       <el-menu
+        v-if="bottomItems.length"
         class="studyflow-navigation__menu"
         :default-active="activePath"
         aria-label="通知入口"

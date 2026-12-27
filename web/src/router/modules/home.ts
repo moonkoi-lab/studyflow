@@ -42,7 +42,10 @@ export default {
     ...adminPages.slice(1).map(page => ({
       path: page.path,
       name: page.name,
-      component: Admin,
+      component:
+        page.name === "AdminSettings"
+          ? () => import("@/views/settings/index.vue")
+          : Admin,
       meta: {
         title: page.text,
         roles: ["admin"],
