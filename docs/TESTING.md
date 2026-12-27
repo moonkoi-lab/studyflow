@@ -356,3 +356,11 @@ Chrome + Playwright 使用 studyflow_test 临时账号，回拨该用户测试�
 web 下 pnpm typecheck、pnpm build、三个改动源文件 ESLint 及 FocusCollection.vue 的 Stylelint 通过。
 
 2026-12-23 自适应布局复测。Playwright 连续改变同一页面的视口高度，690、784、[800](ui/focus/focus-height.png)、1080px 下，收集区实测分别为 270、364、380、660px，底部均留 24px。640、540px 下保留 160px 的内部拖动空间，页面可滚动至底部。
+
+<a id="hat-motion"></a>
+
+## 2026-12-27 · 学士帽互动与庆祝
+
+Playwright 在本机 Chrome 的 1440 × 784 视口中隔离挂载 FocusCollection.vue，使用测试夹具从 5 顶切换至 6 顶。[预览动图](ui/focus/hat-motion.gif)截取组件区域。实测鼠标歪头、轻点弹跳、Enter 触发、7 颗星星生成与移除、按位置错峰起跳、重复同步不再生成星星、减少动态效果下点击不弹跳。首次斜拖穿过帽堆，碰撞后偏离原定落点；改为先向上提起再移到空处，松手时中心 (510, 135)，落地后 (510, 299)。本轮未连接数据库或重新验证奖励结算。
+
+web 下改动范围 ESLint、Stylelint、pnpm typecheck 与 pnpm build 均通过。
