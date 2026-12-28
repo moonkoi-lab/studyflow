@@ -37,8 +37,8 @@ class SecurityConfig {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             write(json, response, 401, "SESSION_INVALID", "请重新登录");
         };
-        AccessDeniedHandler denied = (request, response, error) ->
-                write(json, response, 403, "FORBIDDEN", "无权访问或请求校验失败");
+        AccessDeniedHandler denied = (request, response, error) -> write(json, response, 403, "FORBIDDEN",
+                "无权访问或请求校验失败");
 
         http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(c -> c.csrfTokenRepository(csrf))
@@ -46,7 +46,8 @@ class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/register", "/api/v1/login",
-                                "/api/v1/refresh-token").permitAll()
+                                "/api/v1/refresh-token")
+                        .permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.authenticationEntryPoint(unauthenticated)
@@ -64,7 +65,7 @@ class SecurityConfig {
 
     // 过滤器异常不会进入 ControllerAdvice，因此在这里使用同一响应模型。
     private void write(ObjectMapper json, HttpServletResponse response, int status,
-                       String code, String message) throws IOException {
+            String code, String message) throws IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         json.writeValue(response.getOutputStream(), ApiResponse.error(code, message, Map.of()));

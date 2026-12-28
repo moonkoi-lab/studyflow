@@ -380,3 +380,11 @@ Playwright、Chrome 1440 × 784、Spring Boot 与 studyflow_test 临时账号。
 Chrome + Playwright 在 1440 × 784 隔离页面加载项目滚动条样式和监听器。验证普通容器滚轮、键盘方向键滚动、嵌套 el-scrollbar 及 el-table。静止悬停隐藏，滚动时使用浅灰或悬停灰，最后一次滚动后 800ms 清除显示状态，容器宽度不变。内层滚动未点亮外层，表格滑块拖动停留 950ms 仍可见，释放后恢复隐藏。未实测 Safari、Firefox 与实体触控板。
 
 web 下变更文件 ESLint、Stylelint、pnpm typecheck 和 pnpm build 通过。
+
+<a id="task-menu-slide"></a>
+
+## 2026-12-28 · 二级任务菜单整栏过渡
+
+Chrome + Playwright 在 1440 × 784 使用 studyflow_test 临时学习者实测“所有”标题左侧按钮。240ms 宽度过渡中外框实测 201px，菜单保持 236px，内容宽度由 1156px 经 1191px 扩至 1392px。重新展开、连续切换六次、减少动态效果时立即切换通过。临时账号已定向清理。web 的 pnpm typecheck、pnpm build 通过，组件 ESLint 和 Stylelint 复查通过。
+
+同日扩展至共用 SecondaryMenuFrame 后，Chrome 1440 × 784 使用 studyflow_test 临时学习者及管理员回归所有任务、今天、搜索、日历、个人统计、小组、个人设置、公告及后台全部七个入口。15 个路由场景均捕获中间宽度，收起后外框宽度为 0 且不可聚焦，菜单内部保持 236px，展开恢复。两端均检查减少动态效果模式。临时账号已清理。变更组件 ESLint、Stylelint、pnpm typecheck、pnpm build 通过。

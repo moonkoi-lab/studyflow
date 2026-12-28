@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTaskStore } from "@/store/modules/tasks";
+import SecondaryMenuFrame from "@/components/SecondaryMenuFrame.vue";
 import Calendar from "~icons/lucide/calendar-days";
 import Bell from "~icons/lucide/bell";
 import Settings from "~icons/lucide/settings";
@@ -11,7 +11,6 @@ import { adminPages } from "@/router/adminPages";
 defineProps<{ admin?: boolean }>();
 const icons = [Chart, User, Grid, Folder, Bell, Chart, Settings];
 const adminLinks = adminPages.map((page, i) => ({ ...page, icon: icons[i] }));
-const store = useTaskStore();
 const links = [
   { path: "/statistics", text: "学习统计", icon: Chart },
   { path: "/calendar", text: "学习日历", icon: Calendar },
@@ -20,18 +19,20 @@ const links = [
 ];
 </script>
 <template>
-  <aside v-show="!store.collapsed">
-    <h2>{{ admin ? "管理后台" : "学序" }}</h2>
-    <p>{{ admin ? "系统管理员" : "学习空间" }}</p>
-    <el-menu router :default-active="$route.path"
-      ><el-menu-item
-        v-for="link in admin ? adminLinks : links"
-        :key="link.path"
-        :index="link.path"
-        ><component :is="link.icon" />{{ link.text }}</el-menu-item
-      ></el-menu
-    >
-  </aside>
+  <SecondaryMenuFrame
+    ><aside>
+      <h2>{{ admin ? "管理后台" : "学序" }}</h2>
+      <p>{{ admin ? "系统管理员" : "学习空间" }}</p>
+      <el-menu router :default-active="$route.path"
+        ><el-menu-item
+          v-for="link in admin ? adminLinks : links"
+          :key="link.path"
+          :index="link.path"
+          ><component :is="link.icon" />{{ link.text }}</el-menu-item
+        ></el-menu
+      >
+    </aside></SecondaryMenuFrame
+  >
 </template>
 <style scoped lang="scss">
 aside {

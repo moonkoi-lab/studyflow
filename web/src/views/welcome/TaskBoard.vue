@@ -11,6 +11,7 @@ const store = useTaskStore();
       <el-button
         text
         :aria-label="store.collapsed ? '展开任务菜单' : '折叠任务菜单'"
+        :aria-expanded="!store.collapsed"
         @click="store.collapsed = !store.collapsed"
         ><component :is="store.collapsed ? Expand : Fold"
       /></el-button>

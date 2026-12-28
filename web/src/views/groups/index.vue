@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SecondaryMenuFrame from "@/components/SecondaryMenuFrame.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import { computed, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
@@ -141,34 +142,38 @@ async function copy(code: string) {
 </script>
 <template>
   <div v-loading="store.loading" class="collab">
-    <aside v-if="!store.collapsed">
-      <h2>小组协作</h2>
-      <p>我的学习小组</p>
-      <el-menu
-        :key="String(assigning)"
-        :default-active="managing ? 'members' : group?.id || 'home'"
-      >
-        <el-menu-item index="home" @click="go()"><Grid />我的小组</el-menu-item>
-        <el-menu-item
-          v-for="g in store.groups"
-          :key="g.id"
-          :index="g.id"
-          @click="go(g.id)"
-          ><Folder /><span>{{ g.name }}</span></el-menu-item
+    <SecondaryMenuFrame
+      ><aside>
+        <h2>小组协作</h2>
+        <p>我的学习小组</p>
+        <el-menu
+          :key="String(assigning)"
+          :default-active="managing ? 'members' : group?.id || 'home'"
         >
-        <template v-if="managed">
-          <el-menu-item index="members" @click="go(managed.id, true)"
-            ><Person />小组成员</el-menu-item
+          <el-menu-item index="home" @click="go()"
+            ><Grid />我的小组</el-menu-item
           >
           <el-menu-item
-            index="assign"
-            :title="managed.name"
-            @click="assigning = true"
-            ><Checks />任务分配</el-menu-item
+            v-for="g in store.groups"
+            :key="g.id"
+            :index="g.id"
+            @click="go(g.id)"
+            ><Folder /><span>{{ g.name }}</span></el-menu-item
           >
-        </template>
-      </el-menu>
-    </aside>
+          <template v-if="managed">
+            <el-menu-item index="members" @click="go(managed.id, true)"
+              ><Person />小组成员</el-menu-item
+            >
+            <el-menu-item
+              index="assign"
+              :title="managed.name"
+              @click="assigning = true"
+              ><Checks />任务分配</el-menu-item
+            >
+          </template>
+        </el-menu>
+      </aside></SecondaryMenuFrame
+    >
     <el-button v-if="store.failed" @click="store.reload()"
       >加载失败，重试</el-button
     >
