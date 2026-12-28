@@ -1,19 +1,19 @@
-/* 原生滚动区域与 Element Plus 共用颜色，不改变 overflow 或滚动行为。 */
+/* 只切换滑块颜色，保留滚动条宽度，避免内容在滚动时左右跳动。 */
 :root {
   --studyflow-scrollbar-thumb: #dddfe3;
   --studyflow-scrollbar-thumb-hover: #c4c8cf;
 }
 
-* {
-  scrollbar-color: var(--studyflow-scrollbar-thumb) transparent;
-  scrollbar-width: thin;
-}
+@media (forced-colors: none) {
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: transparent transparent;
+      scrollbar-width: thin;
+    }
 
-/* Chromium / Safari 使用伪元素，以支持 6px 尺寸及 hover 状态。 */
-@supports selector(::-webkit-scrollbar) {
-  * {
-    scrollbar-color: auto;
-    scrollbar-width: auto;
+    .sf-scrolling {
+      scrollbar-color: var(--studyflow-scrollbar-thumb) transparent;
+    }
   }
 
   ::-webkit-scrollbar {
@@ -22,23 +22,38 @@
   }
 
   ::-webkit-scrollbar-track,
-  ::-webkit-scrollbar-corner {
+  ::-webkit-scrollbar-corner,
+  ::-webkit-scrollbar-thumb {
     background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--studyflow-scrollbar-thumb);
     border-radius: 999px;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
+  .sf-scrolling::-webkit-scrollbar-thumb {
+    background: var(--studyflow-scrollbar-thumb);
+  }
+
+  .sf-scrolling::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
     background: var(--studyflow-scrollbar-thumb-hover);
   }
-}
 
-:root .el-scrollbar {
-  --el-scrollbar-bg-color: var(--studyflow-scrollbar-thumb);
-  --el-scrollbar-hover-bg-color: var(--studyflow-scrollbar-thumb-hover);
-  --el-scrollbar-opacity: 1;
-  --el-scrollbar-hover-opacity: 1;
+  /* Element Plus 的滚动容器与滑块是兄弟节点，键盘滚动时也要覆盖 v-show。 */
+  :root .el-scrollbar {
+    --el-scrollbar-bg-color: var(--studyflow-scrollbar-thumb);
+    --el-scrollbar-hover-bg-color: var(--studyflow-scrollbar-thumb-hover);
+    --el-scrollbar-opacity: 0;
+    --el-scrollbar-hover-opacity: 0;
+  }
+
+  :root .el-scrollbar__wrap.sf-scrolling ~ .el-scrollbar__bar,
+  :root .el-scrollbar__bar:active {
+    --el-scrollbar-opacity: 1;
+    --el-scrollbar-hover-opacity: 1;
+
+    display: block !important;
+    opacity: 1;
+  }
 }

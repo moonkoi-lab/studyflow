@@ -372,3 +372,11 @@ web 下改动范围 ESLint、Stylelint、pnpm typecheck 与 pnpm build 均通过
 Playwright、Chrome 1440 × 784、Spring Boot 与 studyflow_test 临时账号。管理员登录进入 /admin，打开后台个人设置并刷新、进入用户管理、切到所有任务并刷新、打开学习者个人设置、切回后台、从学习者端访问根路径均通过。普通学习者登录进入 /welcome，无切换入口。直接访问 /admin、/admin/users 和 /admin/settings 均进入 403，返回首页回到 /welcome。两名测试账号及其会话已定向清理。
 
 [后台头像菜单](ui/workspace/admin.png) · [学习者端头像菜单](ui/workspace/learner.png)。web 变更源文件 ESLint、pnpm typecheck 和 pnpm build 通过。未修改服务端代码。
+
+<a id="scrollbar-auto-hide"></a>
+
+## 2026-12-28 · 全局滚动条自动隐藏
+
+Chrome + Playwright 在 1440 × 784 隔离页面加载项目滚动条样式和监听器。验证普通容器滚轮、键盘方向键滚动、嵌套 el-scrollbar 及 el-table。静止悬停隐藏，滚动时使用浅灰或悬停灰，最后一次滚动后 800ms 清除显示状态，容器宽度不变。内层滚动未点亮外层，表格滑块拖动停留 950ms 仍可见，释放后恢复隐藏。未实测 Safari、Firefox 与实体触控板。
+
+web 下变更文件 ESLint、Stylelint、pnpm typecheck 和 pnpm build 通过。

@@ -2,6 +2,7 @@
 
 最近更新：2026-12-23。第二十三阶段见 T-09。
 
+- 全局滚动条自动隐藏 · 待验收 · [验证记录](docs/TESTING.md#scrollbar-auto-hide)
 - 管理员双端切换 · 待验收 · 方案 B，登录默认管理后台，头像菜单往返学习者端。[验证记录](docs/TESTING.md#workspace-switch)
 - T-10 · 第 24 阶段 · 待验收 · 个人专注计时、学士帽自适应收集区、[拖动碰撞](docs/TESTING.md#hat-drag)与[庆祝动效](docs/TESTING.md#hat-motion)、[全局专注浮岛](docs/TESTING.md#focus-island)。[验证记录](docs/TESTING.md#focus24) · [学习笔记](docs/learning/backend/10-focus.md)。未开展部署。
 
