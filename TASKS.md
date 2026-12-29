@@ -1,7 +1,8 @@
 # 任务与当前状态
 
-最近更新：2026-12-23。第二十三阶段见 T-09。
+最近更新：2026-12-29。第二十三阶段见 T-09。
 
+- 添加小组成员弹窗复选框勾号居中 · 待验收 · [验证记录](docs/TESTING.md#member-checkbox)
 - 学习者端及管理后台二级菜单整栏展开与折叠过渡 · 待验收 · [验证记录](docs/TESTING.md#task-menu-slide)
 - 全局滚动条自动隐藏 · 待验收 · [验证记录](docs/TESTING.md#scrollbar-auto-hide)
 - 管理员双端切换 · 待验收 · 方案 B，登录默认管理后台，头像菜单往返学习者端。[验证记录](docs/TESTING.md#workspace-switch)

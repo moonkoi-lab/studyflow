@@ -153,8 +153,6 @@ p {
 }
 
 :deep(.el-checkbox__inner::after) {
-  top: 2px;
-  left: 6px;
   width: 5px;
   height: 10px;
 }

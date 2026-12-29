@@ -388,3 +388,9 @@ web 下变更文件 ESLint、Stylelint、pnpm typecheck 和 pnpm build 通过。
 Chrome + Playwright 在 1440 × 784 使用 studyflow_test 临时学习者实测“所有”标题左侧按钮。240ms 宽度过渡中外框实测 201px，菜单保持 236px，内容宽度由 1156px 经 1191px 扩至 1392px。重新展开、连续切换六次、减少动态效果时立即切换通过。临时账号已定向清理。web 的 pnpm typecheck、pnpm build 通过，组件 ESLint 和 Stylelint 复查通过。
 
 同日扩展至共用 SecondaryMenuFrame 后，Chrome 1440 × 784 使用 studyflow_test 临时学习者及管理员回归所有任务、今天、搜索、日历、个人统计、小组、个人设置、公告及后台全部七个入口。15 个路由场景均捕获中间宽度，收起后外框宽度为 0 且不可聚焦，菜单内部保持 236px，展开恢复。两端均检查减少动态效果模式。临时账号已清理。变更组件 ESLint、Stylelint、pnpm typecheck、pnpm build 通过。
+
+<a id="member-checkbox"></a>
+
+### 2026-12-29 添加小组成员复选框
+
+本地 Chrome 1440 × 784，Playwright 连选三人并取消勾选一人，选中数由 3 变为 2。截图确认 20 × 20 px 方框内白勾居中且完整。取消关闭，未提交成员变更。截图仅存本地 `server/.env.demo/member-checkbox.png`。在 web 下对 GroupDialog.vue 执行 pnpm exec stylelint 和 pnpm exec eslint，另执行 pnpm typecheck、pnpm build，均通过。
